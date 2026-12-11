@@ -44,10 +44,10 @@ Legend: `[x]` done · `[ ]` not done yet. Every finished item gets ticked and co
 - [ ] Live test with real accounts for each role (provider, charity, driver)
 
 ## 4. Admin Website – External Dashboard (`admin-web/`)  — Sat night
-- [ ] Admin login
-- [ ] Visualized dashboard (waste trends, rescued food, CO₂, top wasted categories, forecasts)
-- [ ] Organization / branch / charity management
-- [ ] Connected to the same Supabase DB as the app
+- [x] Admin login
+- [x] Visualized dashboard (waste trends, rescued food, CO₂, top wasted categories, forecasts)
+- [x] Organization / branch / charity management
+- [x] Connected to the same Supabase DB as the app
 
 ## 5. Feedback – Questionnaire / Survey (`feedback/`)  — start Fri, collect until Sat night
 - [x] Questionnaire (Google Form) for: students, food providers (restaurants/hotels/supermarkets), doctors, software engineers, general users → [form link](https://docs.google.com/forms/d/e/1FAIpQLSemjeU8ecFIVsPYX6Q0xWnqPmEDrqixYUcuRmDpw-0ifRfdCA/viewform)
@@ -62,9 +62,9 @@ Legend: `[x]` done · `[ ]` not done yet. Every finished item gets ticked and co
 - [ ] Usability test: record waste within 2 minutes
 
 ## 7. Deployment  — Sun morning
-- [ ] Supabase project live
-- [ ] Android APK build (GitHub Release)
-- [ ] Admin website on GitHub Pages
+- [x] Supabase project live
+- [x] Android APK build (GitHub Actions → Release `apk-latest`)
+- [ ] Admin website + web app on GitHub Pages (https://2nsary.github.io/waste2worth/)
 - [ ] Demo accounts for each role
 
 ## 8. Results & Phase 3 Report (`docs/phase3/`)  — Sun
