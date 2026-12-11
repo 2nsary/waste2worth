@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Waste2Worth – Admin Dashboard</title>
+<link rel="icon" href="../logo.png">
+<link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@600;700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root { --primary:#156a5c; --primary-c:#8cd8c6; --surface:#f4fff9; --low:#d1fee9; --on:#002116; --muted:#3f4946;
+          --tertiary:#8e4e18; --error:#ba1a1a; --line:#dcefe7; }
+  * { box-sizing:border-box; margin:0; }
+  body { font-family:'Plus Jakarta Sans',system-ui,sans-serif; background:var(--surface); color:var(--on); }
+  h1,h2,h3 { font-family:Epilogue,sans-serif; }
+  button, select, input { font:inherit; }
+  .hidden { display:none !important; }
+  /* login */
+  #login { min-height:100vh; display:grid; place-items:center; padding:20px; }
+  .login-card { background:#fff; border:1px solid var(--line); border-radius:22px; padding:36px; width:100%; max-width:400px; text-align:center; }
+  .login-card img { height:70px; }
+  .login-card h1 { margin:12px 0 4px; }
+  .login-card p { color:var(--muted); margin-bottom:22px; }
+  label { display:block; text-align:left; font-weight:600; font-size:13px; margin:12px 0 6px; }
+  input, select { width:100%; padding:12px 14px; border:1px solid #bec9c5; border-radius:12px; background:#fff; }
+  .btn { background:var(--primary); color:#fff; border:0; padding:12px 18px; border-radius:12px; font-weight:700; cursor:pointer; }
+  .btn.full { width:100%; margin-top:20px; padding:14px; }
+  .btn.ghost { background:transparent; color:var(--primary); border:1px solid var(--primary); }
+  .err { color:var(--error); font-size:14px; margin-top:12px; min-height:18px; }
+  /* layout */
+  #app { display:grid; grid-template-columns:240px 1fr; min-height:100vh; }
+  aside { background:#fff; border-right:1px solid var(--line); padding:20px 14px; position:sticky; top:0; height:100vh; }
+  .brand { display:flex; align-items:center; gap:8px; margin-bottom:24px; padding:0 8px; }
+  .brand img { height:34px; } .brand b { font-family:Epilogue; font-size:18px; }
+  nav a { display:flex; gap:10px; align-items:center; padding:11px 12px; border-radius:12px; color:var(--on); text-decoration:none; font-weight:600; margin-bottom:4px; cursor:pointer; }
+  nav a.active { background:var(--low); color:var(--primary); }
+  .who { position:absolute; bottom:18px; left:14px; right:14px; font-size:13px; color:var(--muted); }
+  main { padding:26px 32px 60px; overflow:auto; }
+  .top { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; gap:12px; flex-wrap:wrap; }
+  .top p { color:var(--muted); }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:14px; margin-bottom:18px; }
+  .kpi { background:#fff; border:1px solid var(--line); border-radius:18px; padding:18px; }
+  .kpi .v { font-family:Epilogue; font-size:28px; font-weight:700; margin-top:8px; }
+  .kpi .l { color:var(--muted); font-size:13px; }
+  .kpi .i { font-size:22px; }
+  .grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(380px,1fr)); gap:16px; }
+  .panel { background:#fff; border:1px solid var(--line); border-radius:18px; padding:20px; margin-bottom:16px; }
+  .panel h3 { font-size:17px; margin-bottom:14px; }
+  canvas { max-height:290px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th { text-align:left; color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.4px; padding:10px 8px; border-bottom:1px solid var(--line); }
+  td { padding:10px 8px; border-bottom:1px solid #eef6f2; vertical-align:middle; }
+  td select { padding:6px 8px; width:auto; }
+  .chip { display:inline-block; padding:3px 10px; border-radius:20px; font-size:12px; font-weight:700; background:#e3f4ee; color:var(--primary); }
+  .chip.warn { background:#ffe7d6; color:var(--tertiary); } .chip.bad { background:#ffdad6; color:var(--error); }
+  .muted { color:var(--muted); }
+  .toast { position:fixed; bottom:20px; right:20px; background:var(--primary); color:#fff; padding:12px 18px; border-radius:12px; font-weight:600; }
+  @media (max-width:900px) { #app { grid-template-columns:1fr; } aside { position:static; height:auto; } .who { position:static; margin-top:10px; } main { padding:18px; } }
+</style>
+</head>
+<body>
+
+<section id="login" class="hidden">
+  <form class="login-card" id="loginForm">
+    <img src="../logo.png" alt="">
+    <h1>Admin dashboard</h1>
+    <p>Sign in with an administrator account</p>
+    <label for="email">Email</label>
+    <input id="email" type="email" required autocomplete="username">
+    <label for="password">Password</label>
+    <input id="password" type="password" required autocomplete="current-password">
+    <button class="btn full" type="submit">Sign in</button>
+    <div class="err" id="loginErr"></div>
+  </form>
+</section>
+
+<div id="app" class="hidden">
+  <aside>
+    <div class="brand"><img src="../logo.png" alt=""><b>Waste2Worth</b></div>
+    <nav id="nav">
+      <a data-page="overview" class="active">📊 Overview</a>
+      <a data-page="orgs">🏪 Organizations</a>
+      <a data-page="charities">🤝 Charities</a>
+      <a data-page="users">👤 Users</a>
+      <a data-page="donations">🚚 Donations & delivery</a>
+      <a data-page="ai">🤖 AI models</a>
+    </nav>
+    <div class="who"><div id="who"></div><button class="btn ghost" style="margin-top:8px;width:100%" id="logout">Sign out</button></div>
+  </aside>
+  <main>
+    <!-- OVERVIEW -->
+    <section data-section="overview">
+      <div class="top"><div><h1>Overview</h1><p>Live data from all organizations in the pilot</p></div>
+        <button class="btn ghost" onclick="loadOverview()">↻ Refresh</button></div>
+      <div class="kpis" id="kpis"></div>
+      <div class="panel" id="spikePanel"></div>
+      <div class="grid2">
+        <div class="panel"><h3>Waste trend (kg per month)</h3><canvas id="cTrend"></canvas></div>
+        <div class="panel"><h3>Food rescued vs CO₂ avoided</h3><canvas id="cRescue"></canvas></div>
+        <div class="panel"><h3>Waste by branch (kg)</h3><canvas id="cBranch"></canvas></div>
+        <div class="panel"><h3>Waste by food category</h3><canvas id="cCat"></canvas></div>
+        <div class="panel"><h3>Root causes of waste</h3><canvas id="cReason"></canvas></div>
+        <div class="panel"><h3>Top environmental impact (kg CO₂e)</h3><canvas id="cCo2"></canvas></div>
+      </div>
+    </section>
+
+    <section data-section="orgs" class="hidden">
+      <div class="top"><div><h1>Organizations & branches</h1><p>Food providers using the system</p></div></div>
+      <div class="panel"><table id="tOrgs"></table></div>
+    </section>
+
+    <section data-section="charities" class="hidden">
+      <div class="top"><div><h1>Charities</h1><p>Verify charities before they can receive donations</p></div></div>
+      <div class="panel"><table id="tCharities"></table></div>
+    </section>
+
+    <section data-section="users" class="hidden">
+      <div class="top"><div><h1>Users</h1><p>Manage roles and account status</p></div></div>
+      <div class="panel"><table id="tUsers"></table></div>
+    </section>
+
+    <section data-section="donations" class="hidden">
+      <div class="top"><div><h1>Donations & delivery</h1><p>Every donation from branch to charity</p></div></div>
+      <div class="panel"><table id="tDonations"></table></div>
+    </section>
+
+    <section data-section="ai" class="hidden">
+      <div class="top"><div><h1>AI models</h1><p>Evaluated on a separate 20% test set (NFR 5)</p></div></div>
+      <div class="kpis">
+        <div class="kpi"><div class="i">🎯</div><div class="v">89.4%</div><div class="l">Waste-level classifier accuracy (XGBoost) · target ≥ 80%</div></div>
+        <div class="kpi"><div class="i">📈</div><div class="v">12.8%</div><div class="l">Demand forecast error (MAPE, XGBoost) · target ≤ 20%</div></div>
+        <div class="kpi"><div class="i">🧪</div><div class="v">8,000</div><div class="l">Training records (Kaggle food-waste dataset)</div></div>
+      </div>
+      <div class="grid2">
+        <div class="panel"><h3>Classifier comparison (accuracy)</h3><canvas id="cModels"></canvas></div>
+        <div class="panel"><h3>Live forecast accuracy (stored forecasts)</h3><table id="tForecast"></table>
+          <p class="muted" style="margin-top:10px;font-size:13px">Most important factors – waste level: remaining stock, shelf life, units sold · demand: business type, weather, promotion.</p></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+const SUPABASE_URL = 'https://uhsdhkudjhllpaybyaoj.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_uUX4-4aKx1ciqLKYifyoEA_CTxnRMbP';
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const $ = (id) => document.getElementById(id);
+const fmt = (v, d = 0) => Number(v || 0).toLocaleString('en-US', { maximumFractionDigits: d });
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const pretty = (s) => s ? (s[0].toUpperCase() + s.slice(1)).replaceAll('_', ' ') : '-';
+const chip = (s) => `<span class="chip ${['rejected','failed','cancelled','suspended','expired'].includes(s) ? 'bad' : ['pending','proposed','scheduled','available','matched'].includes(s) ? 'warn' : ''}">${esc(pretty(s))}</span>`;
+const COLORS = ['#156a5c', '#8e4e18', '#4f9d8c', '#e08e45', '#8cd8c6', '#6f7976', '#ba1a1a', '#2e7d32'];
+const charts = {};
+Chart.defaults.font.family = "'Plus Jakarta Sans', sans-serif";
+Chart.defaults.color = '#3f4946';
+
+function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.append(t); setTimeout(() => t.remove(), 2500); }
+function chart(id, config) { charts[id]?.destroy(); charts[id] = new Chart($(id), config); }
+async function q(promise) { const { data, error } = await promise; if (error) { toast(error.message); throw error; } return data; }
+
+// ---------- auth ----------
+async function start() {
+  const { data: { session } } = await db.auth.getSession();
+  if (!session) return showLogin();
+  const profile = await q(db.from('app_user').select('*, role(name)').eq('user_id', session.user.id).maybeSingle());
+  if (profile?.role?.name !== 'admin') {
+    await db.auth.signOut();
+    return showLogin('This account is not an administrator.');
+  }
+  $('who').innerHTML = `<b>${esc(profile.first_name)} ${esc(profile.last_name)}</b><br>${esc(profile.email)}`;
+  $('login').classList.add('hidden'); $('app').classList.remove('hidden');
+  loadOverview();
+}
+function showLogin(msg = '') { $('app').classList.add('hidden'); $('login').classList.remove('hidden'); $('loginErr').textContent = msg; }
+$('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault(); $('loginErr').textContent = '';
+  const { error } = await db.auth.signInWithPassword({ email: $('email').value.trim(), password: $('password').value });
+  if (error) return ($('loginErr').textContent = error.message);
+  start();
+});
+$('logout').onclick = async () => { await db.auth.signOut(); showLogin(); };
+
+// ---------- navigation ----------
+const loaders = { overview: loadOverview, orgs: loadOrgs, charities: loadCharities, users: loadUsers, donations: loadDonations, ai: loadAI };
+$('nav').addEventListener('click', (e) => {
+  const a = e.target.closest('a'); if (!a) return;
+  document.querySelectorAll('#nav a').forEach(x => x.classList.toggle('active', x === a));
+  document.querySelectorAll('main section').forEach(s => s.classList.toggle('hidden', s.dataset.section !== a.dataset.page));
+  loaders[a.dataset.page]();
+});
+
+// ---------- overview ----------
+async function loadOverview() {
+  const [k, months, cats, rescue, spikes, branches] = await Promise.all([
+    q(db.from('v_kpis').select().single()),
+    q(db.from('v_waste_by_branch_month').select()),
+    q(db.from('v_waste_by_category').select()),
+    q(db.from('v_rescue_impact').select().order('month')),
+    q(db.rpc('detect_waste_spikes')),
+    q(db.from('branch').select('branch_id, name')),
+  ]);
+  const tiles = [
+    ['🗑️', fmt(k.total_waste_kg) + ' kg', 'Total food wasted'],
+    ['♻️', fmt(k.total_rescued_kg) + ' kg', 'Food rescued & donated'],
+    ['🌍', fmt(k.total_co2_avoided_kg / 1000, 1) + ' t', 'CO₂e avoided'],
+    ['⏰', fmt(k.items_expiring_soon), 'Batches expiring in 3 days'],
+    ['📦', fmt(k.open_donations), 'Open donations'],
+    ['🤝', fmt(k.verified_charities), 'Verified charities'],
+    ['🏪', fmt(k.organizations), 'Organizations'],
+  ];
+  $('kpis').innerHTML = tiles.map(([i, v, l]) => `<div class="kpi"><div class="i">${i}</div><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
+
+  const bname = Object.fromEntries(branches.map(b => [b.branch_id, b.name]));
+  $('spikePanel').innerHTML = spikes.length
+    ? `<h3>⚠️ Waste spikes detected (FR 3)</h3><table><tr><th>Branch</th><th>Date</th><th>Wasted</th><th>Normal limit</th></tr>${spikes.map(s =>
+        `<tr><td>${esc(bname[s.branch_id])}</td><td>${s.waste_date}</td><td><b>${fmt(s.wasted, 1)} kg</b></td><td>${fmt(s.threshold, 1)} kg</td></tr>`).join('')}</table>`
+    : '<h3>✅ No unusual waste spikes in the last day</h3>';
+
+  const byMonth = {}; months.forEach(r => byMonth[r.month] = (byMonth[r.month] || 0) + Number(r.wasted_kg));
+  const mk = Object.keys(byMonth).sort();
+  chart('cTrend', { type: 'line', data: { labels: mk.map(m => new Date(m).toLocaleString('en', { month: 'short', year: '2-digit' })),
+    datasets: [{ label: 'Waste (kg)', data: mk.map(m => byMonth[m]), borderColor: '#156a5c', backgroundColor: 'rgba(21,106,92,.12)', fill: true, tension: .35 }] },
+    options: { plugins: { legend: { display: false } } } });
+
+  chart('cRescue', { type: 'bar', data: { labels: rescue.map(r => new Date(r.month).toLocaleString('en', { month: 'short' })),
+    datasets: [{ label: 'Rescued (kg)', data: rescue.map(r => r.rescued_kg), backgroundColor: '#156a5c', borderRadius: 6 },
+               { label: 'CO₂ avoided (kg)', data: rescue.map(r => r.co2_avoided_kg), backgroundColor: '#e08e45', borderRadius: 6 }] } });
+
+  const byBranch = {}; months.forEach(r => byBranch[r.branch] = (byBranch[r.branch] || 0) + Number(r.wasted_kg));
+  const bk = Object.keys(byBranch).sort((a, b) => byBranch[b] - byBranch[a]);
+  chart('cBranch', { type: 'bar', data: { labels: bk, datasets: [{ data: bk.map(b => byBranch[b]), backgroundColor: '#4f9d8c', borderRadius: 6 }] },
+    options: { indexAxis: 'y', plugins: { legend: { display: false } } } });
+
+  const byCat = {}, byReason = {}, co2 = {};
+  cats.forEach(r => { byCat[r.category] = (byCat[r.category] || 0) + Number(r.wasted_kg);
+    byReason[r.waste_reason] = (byReason[r.waste_reason] || 0) + Number(r.wasted_kg);
+    co2[r.category] = (co2[r.category] || 0) + Number(r.co2_kg); });
+  chart('cCat', { type: 'doughnut', data: { labels: Object.keys(byCat), datasets: [{ data: Object.values(byCat), backgroundColor: COLORS }] },
+    options: { plugins: { legend: { position: 'right' } } } });
+  chart('cReason', { type: 'pie', data: { labels: Object.keys(byReason).map(pretty), datasets: [{ data: Object.values(byReason), backgroundColor: COLORS }] },
+    options: { plugins: { legend: { position: 'right' } } } });
+  const ck = Object.keys(co2).sort((a, b) => co2[b] - co2[a]);
+  chart('cCo2', { type: 'bar', data: { labels: ck, datasets: [{ data: ck.map(c => co2[c]), backgroundColor: '#8e4e18', borderRadius: 6 }] },
+    options: { plugins: { legend: { display: false } } } });
+}
+
+// ---------- organizations ----------
+async function loadOrgs() {
+  const orgs = await q(db.from('organization').select('*, branch(branch_id, name, city, status)').order('org_id'));
+  $('tOrgs').innerHTML = `<tr><th>Organization</th><th>Type</th><th>Registration</th><th>City</th><th>Branches</th></tr>` +
+    orgs.map(o => `<tr><td><b>${esc(o.name)}</b></td><td>${pretty(o.type)}</td><td>${esc(o.registration_number)}</td><td>${esc(o.city)}</td>
+      <td>${o.branch.map(b => `${esc(b.name)} ${chip(b.status)}`).join('<br>')}</td></tr>`).join('');
+}
+
+// ---------- charities ----------
+async function loadCharities() {
+  const rows = await q(db.from('charity_profile').select().order('charity_id'));
+  $('tCharities').innerHTML = `<tr><th>Charity</th><th>Registration</th><th>City</th><th>Capacity</th><th>Needs</th><th>Verification</th></tr>` +
+    rows.map(c => `<tr><td><b>${esc(c.name)}</b><br><span class="muted">${esc(c.contact_email)}</span></td><td>${esc(c.registration_number)}</td>
+      <td>${esc(c.city)}</td><td>${fmt(c.beneficiary_capacity)}</td><td>${(c.needed_categories || []).map(esc).join(', ')}</td>
+      <td><select data-charity="${c.charity_id}">${['pending', 'verified', 'rejected'].map(s => `<option ${s === c.verification_status ? 'selected' : ''}>${s}</option>`).join('')}</select></td></tr>`).join('');
+  $('tCharities').querySelectorAll('select').forEach(s => s.onchange = async () => {
+    await q(db.from('charity_profile').update({ verification_status: s.value }).eq('charity_id', s.dataset.charity));
+    toast('Charity updated');
+  });
+}
+
+// ---------- users ----------
+async function loadUsers() {
+  const [rows, roles] = await Promise.all([q(db.from('app_user').select('*, role(name)').order('created_at', { ascending: false })), q(db.from('role').select())]);
+  $('tUsers').innerHTML = `<tr><th>Name</th><th>Email</th><th>Joined</th><th>Role</th><th>Status</th></tr>` +
+    rows.map(u => `<tr><td><b>${esc(u.first_name)} ${esc(u.last_name)}</b></td><td>${esc(u.email)}</td><td>${new Date(u.created_at).toLocaleDateString()}</td>
+      <td><select data-user="${u.user_id}" data-field="role_id">${roles.map(r => `<option value="${r.role_id}" ${r.role_id === u.role_id ? 'selected' : ''}>${r.name}</option>`).join('')}</select></td>
+      <td><select data-user="${u.user_id}" data-field="account_status">${['active', 'pending', 'suspended'].map(s => `<option ${s === u.account_status ? 'selected' : ''}>${s}</option>`).join('')}</select></td></tr>`).join('')
+    || '<tr><td colspan="5" class="muted">No users yet</td></tr>';
+  $('tUsers').querySelectorAll('select').forEach(s => s.onchange = async () => {
+    const value = s.dataset.field === 'role_id' ? Number(s.value) : s.value;
+    await q(db.from('app_user').update({ [s.dataset.field]: value }).eq('user_id', s.dataset.user));
+    toast('User updated');
+  });
+}
+
+// ---------- donations ----------
+async function loadDonations() {
+  const rows = await q(db.from('donation').select('donation_id, donation_date, status, branch(name), donation_item(quantity), donation_allocation(status, match_score, charity_profile(name), delivery(status, driver_name, tracking_number))')
+    .order('donation_date', { ascending: false }).limit(100));
+  $('tDonations').innerHTML = `<tr><th>#</th><th>Date</th><th>Branch</th><th>Qty</th><th>Status</th><th>Charity</th><th>Match</th><th>Delivery</th></tr>` +
+    rows.map(d => {
+      const a = d.donation_allocation[0]; const del = a ? (Array.isArray(a.delivery) ? a.delivery[0] : a.delivery) : null;
+      const qty = d.donation_item.reduce((s, i) => s + Number(i.quantity), 0);
+      return `<tr><td>DON-${d.donation_id}</td><td>${new Date(d.donation_date).toLocaleDateString()}</td><td>${esc(d.branch?.name)}</td><td>${fmt(qty, 1)} kg</td>
+        <td>${chip(d.status)}</td><td>${a ? esc(a.charity_profile?.name) + ' ' + chip(a.status) : '<span class="muted">–</span>'}</td>
+        <td>${a?.match_score ? fmt(a.match_score) + '%' : '–'}</td><td>${del ? chip(del.status) + ' <span class="muted">' + esc(del.driver_name || '') + '</span>' : '–'}</td></tr>`;
+    }).join('');
+}
+
+// ---------- AI ----------
+async function loadAI() {
+  chart('cModels', { type: 'bar', data: { labels: ['Decision Tree', 'Logistic Reg.', 'Random Forest', 'XGBoost'],
+    datasets: [{ data: [85.2, 86.9, 87.5, 89.4], backgroundColor: ['#8cd8c6', '#8cd8c6', '#4f9d8c', '#156a5c'], borderRadius: 6 }] },
+    options: { plugins: { legend: { display: false } }, scales: { y: { min: 70, max: 100, title: { display: true, text: 'accuracy %' } } } } });
+  const rows = await q(db.from('v_forecast_accuracy').select());
+  $('tForecast').innerHTML = '<tr><th>Model version</th><th>Forecasts</th><th>Error (MAPE)</th></tr>' +
+    rows.map(r => `<tr><td>${esc(r.model_version)}</td><td>${fmt(r.forecasts)}</td><td>${fmt(r.mape_pct, 1)}%</td></tr>`).join('');
+}
+
+start();
+</script>
+</body>
+</html>

@@ -33,7 +33,7 @@ jobs:
         run: |
           mkdir -p site/app
           cp -r mobile/build/web/* site/app/
-          if [ -d admin-web ]; then cp -r admin-web/* site/; fi
+          cp -r admin-web/. site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

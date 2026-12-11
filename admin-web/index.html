@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Waste2Worth – Turn food waste into worth</title>
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@600;700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --primary:#156a5c; --surface:#f4fff9; --low:#d1fee9; --on:#002116; --muted:#3f4946; --tertiary:#8e4e18; }
+  * { box-sizing:border-box; margin:0; }
+  body { font-family:'Plus Jakarta Sans',system-ui,sans-serif; background:var(--surface); color:var(--on); }
+  h1,h2,h3 { font-family:Epilogue,sans-serif; }
+  header { display:flex; align-items:center; gap:10px; padding:18px 6vw; }
+  header img { height:40px; }
+  header b { font-family:Epilogue; font-size:22px; }
+  .hero { padding:60px 6vw 40px; display:grid; grid-template-columns:1.2fr 1fr; gap:40px; align-items:center; }
+  .hero h1 { font-size:clamp(34px,5vw,56px); line-height:1.05; }
+  .hero h1 span { color:var(--primary); }
+  .hero p { margin:18px 0 28px; font-size:18px; color:var(--muted); max-width:560px; }
+  .btn { display:inline-block; padding:14px 22px; border-radius:14px; font-weight:700; text-decoration:none; margin:0 10px 10px 0; }
+  .btn.primary { background:var(--primary); color:#fff; }
+  .btn.ghost { border:2px solid var(--primary); color:var(--primary); }
+  .hero img { width:100%; max-width:380px; justify-self:center; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:16px; padding:10px 6vw 60px; }
+  .card { background:#fff; border:1px solid #dcefe7; border-radius:18px; padding:22px; }
+  .card h3 { margin:10px 0 6px; font-size:18px; }
+  .card p { color:var(--muted); font-size:14px; line-height:1.5; }
+  .icon { width:42px; height:42px; border-radius:12px; background:var(--low); display:grid; place-items:center; font-size:22px; }
+  footer { padding:24px 6vw; color:var(--muted); font-size:13px; border-top:1px solid #dcefe7; }
+  @media (max-width:800px) { .hero { grid-template-columns:1fr; } .hero img { max-width:220px; } }
+</style>
+</head>
+<body>
+<header><img src="logo.png" alt=""><b>Waste2Worth</b></header>
+<section class="hero">
+  <div>
+    <h1>Turn food waste into <span>worth</span>.</h1>
+    <p>Waste2Worth helps restaurants, hotels and supermarkets track stock and waste, forecast demand with AI, discount food before it expires, and deliver surplus meals to the charities that need them.</p>
+    <a class="btn primary" href="app/">Open the app</a>
+    <a class="btn ghost" href="admin/">Admin dashboard</a>
+    <a class="btn ghost" href="https://github.com/2nsary/waste2worth/releases/tag/apk-latest">Download Android APK</a>
+  </div>
+  <img src="logo.png" alt="Waste2Worth logo">
+</section>
+<section class="cards">
+  <div class="card"><div class="icon">📦</div><h3>Inventory & expiry</h3><p>Every batch tracked with expiry alerts, so nothing is forgotten in the fridge.</p></div>
+  <div class="card"><div class="icon">🤖</div><h3>AI forecasting</h3><p>Demand forecast (12.8% error) and waste-risk classifier (89.4% accuracy) trained on 8,000 records.</p></div>
+  <div class="card"><div class="icon">🤝</div><h3>Charity matching</h3><p>Surplus is matched to verified charities by need, distance and capacity.</p></div>
+  <div class="card"><div class="icon">🚚</div><h3>Safe delivery</h3><p>Drivers record food-safety checks and track each delivery to the door.</p></div>
+  <div class="card"><div class="icon">🌍</div><h3>Impact reports</h3><p>Food rescued, waste per branch and CO₂ avoided – updated live.</p></div>
+</section>
+<footer>Software Engineering project · Arab Academy for Science, Technology & Maritime Transport · College of Computing & Information Technology</footer>
+</body>
+</html>
