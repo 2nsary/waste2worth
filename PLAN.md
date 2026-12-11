@@ -1,0 +1,79 @@
+# Waste2Worth – Phase 3 Plan
+
+**Deadline:** Sunday 13 Dec 2026
+**Stack:** Flutter (mobile app) · Supabase / PostgreSQL (database, auth, API) · Python / scikit-learn (AI models) · HTML + Tailwind + supabase-js (admin website)
+
+Legend: `[x]` done · `[ ]` not done yet. Every finished item gets ticked and committed so progress is visible in the commit history.
+
+---
+
+## 0. Setup
+- [x] Create GitHub repo and folder structure
+- [x] Upload Phase 2 report → `docs/phase2/`
+- [x] Upload Stitch UI designs (≈35 screens + design system) → `design/stitch/`
+- [x] Upload Phase 3 whiteboard photo → `docs/phase3_whiteboard.jpg`
+- [x] Write this plan
+
+## 1. DB Implementation (`database/`)  — Fri night
+- [ ] Turn ERD + relational schema (16 entities) into `schema.sql` (tables, PK/FK, constraints, validation checks — NFR 3)
+- [ ] Roles & Row Level Security policies (admin / food provider / charity / driver — NFR 2)
+- [ ] Seed data (`seed.sql`) so the app and dashboard have realistic demo data
+- [ ] Create Supabase project and run the scripts
+- [ ] Views for dashboards (waste per branch, rescued kg, CO₂ avoided)
+
+## 2. AI Models (`ml/`)  — Fri night / Sat morning
+- [ ] Add Kaggle `food_waste_dataset.csv` (8,000 rows)
+- [ ] Preprocessing notebook (same steps as Phase 2 report)
+- [ ] Model 1 – Waste level classification (Low/Medium/High): Decision Tree vs Random Forest (+ XGBoost/LightGBM)
+- [ ] Model 2 – Demand forecasting (regression on Daily_Demand), target error ≤ 20% (Objective 4)
+- [ ] Model 3 – Expiry/discount suggestion rules + charity matching score (FR 4, FR 5)
+- [ ] Feature importance / explanations (NFR 6)
+- [ ] Export metrics, confusion matrices and charts for the Results chapter
+- [ ] Expose predictions to the app (save to `demand_forecast` table or small API)
+
+## 3. Mobile Development (`mobile/`)  — Sat
+- [ ] Flutter project, theme from `design/stitch/verdant_harvest/DESIGN.md`
+- [ ] Auth: splash, login, create account, choose account type, forgot password
+- [ ] Food provider: dashboard, branch selection, inventory overview, add inventory, waste analysis, demand forecast, smart discounts
+- [ ] Donations: create donation, charity discovery, donation matching/allocation, history
+- [ ] Delivery: overview, details, confirmation, food safety check
+- [ ] Profile, staff management, notifications
+- [ ] **Internal dashboard** – insights for the user inside the app
+- [ ] Connect all screens to Supabase
+
+## 4. Admin Website – External Dashboard (`admin-web/`)  — Sat night
+- [ ] Admin login
+- [ ] Visualized dashboard (waste trends, rescued food, CO₂, top wasted categories, forecasts)
+- [ ] Organization / branch / charity management
+- [ ] Connected to the same Supabase DB as the app
+
+## 5. Feedback – Questionnaire / Survey (`feedback/`)  — start Fri, collect until Sat night
+- [ ] Questionnaire (Google Form) for: students, food providers (restaurants/hotels/supermarkets), doctors, software engineers, general users
+- [ ] Share link and collect responses
+- [ ] Analyze responses (charts + summary)
+
+## 6. Testing (`testing/`)  — Sun morning
+- [ ] Test cases table (functional requirements FR 1–7)
+- [ ] Non-functional checks (response time, validation, unauthorized access)
+- [ ] Flutter widget/unit tests for key flows
+- [ ] Model evaluation on separate test set (NFR 5)
+- [ ] Usability test: record waste within 2 minutes
+
+## 7. Deployment  — Sun morning
+- [ ] Supabase project live
+- [ ] Android APK build (GitHub Release)
+- [ ] Admin website on GitHub Pages
+- [ ] Demo accounts for each role
+
+## 8. Results & Phase 3 Report (`docs/phase3/`)  — Sun
+- [ ] Results: model metrics vs objectives, survey findings, testing results
+- [ ] Screenshots of the running app and dashboard
+- [ ] Phase 3 report + presentation
+- [ ] Final README with run instructions
+
+---
+
+## Needed from the team
+- Kaggle dataset file `food_waste_dataset.csv`
+- Who on the team owns which section (8 members)
+- Supabase account (free) for the shared project
