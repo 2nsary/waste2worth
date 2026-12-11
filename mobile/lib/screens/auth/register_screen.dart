@@ -26,7 +26,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   static List<(String, IconData, String, String, List<String>)> get _types => [
     ('food_provider', Icons.storefront, t('Food Provider'), t('Track inventory and surplus, forecast demand and donate before food goes to waste.'),
-        [t('Restaurants'), t('Supermarkets'), t('Hotels & Cafes')]),
+        [t('Restaurants'), t('Supermarkets'), t('Hotels & Cafes'), t('Homes')]),
     ('charity', Icons.volunteer_activism, t('Charity Organization'), t('Receive ready-to-pickup food donations and support people in need.'),
         [t('Food banks'), t('Shelters'), t('NGOs')]),
     ('driver', Icons.local_shipping, t('Delivery Driver'), t('Pick up surplus food and deliver it safely to charities.'), [t('Volunteers'), t('Couriers')]),
@@ -110,7 +110,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 const SizedBox(height: 4),
                 Text(ty.$4, style: const TextStyle(color: W2W.onSurfaceVariant)),
                 const SizedBox(height: 10),
-                Wrap(spacing: 6, children: [for (final tag in ty.$5) StatusChip(tag)]),
+                Wrap(spacing: 6, runSpacing: 6, children: [for (final tag in ty.$5) StatusChip(tag)]),
               ]),
             ),
           ),
