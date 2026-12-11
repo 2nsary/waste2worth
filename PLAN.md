@@ -32,14 +32,16 @@ Legend: `[x]` done · `[ ]` not done yet. Every finished item gets ticked and co
 - [ ] Expose predictions to the app (save to `demand_forecast` table or small API)
 
 ## 3. Mobile Development (`mobile/`)  — Sat
-- [ ] Flutter project, theme from `design/stitch/verdant_harvest/DESIGN.md`
-- [ ] Auth: splash, login, create account, choose account type, forgot password
-- [ ] Food provider: dashboard, branch selection, inventory overview, add inventory, waste analysis, demand forecast, smart discounts
-- [ ] Donations: create donation, charity discovery, donation matching/allocation, history
-- [ ] Delivery: overview, details, confirmation, food safety check
-- [ ] Profile, staff management, notifications
-- [ ] **Internal dashboard** – insights for the user inside the app
-- [ ] Connect all screens to Supabase
+- [x] Flutter project, theme from `design/stitch/verdant_harvest/DESIGN.md`
+- [x] Auth: splash, login, create account, choose account type, forgot password
+- [x] Food provider: dashboard, branch selection, inventory overview, add inventory, waste analysis, demand forecast, smart discounts
+- [x] Donations: create donation, charity discovery, donation matching/allocation, history
+- [x] Delivery: overview, details, confirmation, food safety check
+- [x] Profile, staff management, notifications
+- [x] **Internal dashboard** – insights for the user inside the app
+- [x] Connect all screens to Supabase (+ triggers in `database/05_app_support.sql`)
+- [x] Unit tests + GitHub Actions workflow that builds the APK on every push
+- [ ] Live test with real accounts for each role (provider, charity, driver)
 
 ## 4. Admin Website – External Dashboard (`admin-web/`)  — Sat night
 - [ ] Admin login
