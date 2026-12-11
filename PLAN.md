@@ -41,6 +41,7 @@ Legend: `[x]` done · `[ ]` not done yet. Every finished item gets ticked and co
 - [x] **Internal dashboard** – insights for the user inside the app
 - [x] Connect all screens to Supabase (+ triggers in `database/05_app_support.sql`)
 - [x] Unit tests + GitHub Actions workflow that builds the APK on every push
+- [x] Arabic language + RTL (switch on login & profile screens)
 - [ ] Live test with real accounts for each role (provider, charity, driver)
 
 ## 4. Admin Website – External Dashboard (`admin-web/`)  — Sat night
@@ -48,6 +49,7 @@ Legend: `[x]` done · `[ ]` not done yet. Every finished item gets ticked and co
 - [x] Visualized dashboard (waste trends, rescued food, CO₂, top wasted categories, forecasts)
 - [x] Organization / branch / charity management
 - [x] Connected to the same Supabase DB as the app
+- [x] Arabic / English switch (landing page + admin dashboard)
 
 ## 5. Feedback – Questionnaire / Survey (`feedback/`)  — start Fri, collect until Sat night
 - [x] Questionnaire (Google Form) for: students, food providers (restaurants/hotels/supermarkets), doctors, software engineers, general users → [form link](https://docs.google.com/forms/d/e/1FAIpQLSemjeU8ecFIVsPYX6Q0xWnqPmEDrqixYUcuRmDpw-0ifRfdCA/viewform)

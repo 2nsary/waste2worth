@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../l10n.dart';
 import '../../data/repo.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
@@ -17,12 +18,12 @@ class NotificationsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Notifications')),
+      appBar: AppBar(title: Text(t('Notifications'))),
       body: AsyncView<List<Json>>(
         load: Repo.notifications,
         builder: (context, rows, reload) {
           if (rows.isEmpty) {
-            return const EmptyState(icon: Icons.notifications_none, title: "You're all caught up", message: 'Alerts about expiry, waste spikes and donations show here.');
+            return EmptyState(icon: Icons.notifications_none, title: "You're all caught up", message: t('Alerts about expiry, waste spikes and donations show here.'));
           }
           return ListView.separated(
             padding: const EdgeInsets.all(16),

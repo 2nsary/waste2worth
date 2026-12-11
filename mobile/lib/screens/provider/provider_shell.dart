@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../l10n.dart';
 import '../../data/repo.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
@@ -48,8 +49,8 @@ class _ProviderShellState extends State<ProviderShell> {
   @override
   Widget build(BuildContext context) {
     if (_error != null) {
-      return Scaffold(body: EmptyState(icon: Icons.cloud_off, title: 'Could not load branches', message: _error,
-          action: TextButton(onPressed: _loadBranches, child: const Text('Try again'))));
+      return Scaffold(body: EmptyState(icon: Icons.cloud_off, title: t('Could not load branches'), message: _error,
+          action: TextButton(onPressed: _loadBranches, child: Text(t('Try again')))));
     }
     if (_branch == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     final branch = _branches.firstWhere((b) => b['branch_id'] == _branch);
@@ -62,7 +63,7 @@ class _ProviderShellState extends State<ProviderShell> {
     ];
     return Scaffold(
       appBar: _tab == 4
-          ? AppBar(title: const Text('Profile'))
+          ? AppBar(title: Text(t('Profile')))
           : AppBar(
               titleSpacing: 12,
               title: Row(children: [
@@ -83,12 +84,12 @@ class _ProviderShellState extends State<ProviderShell> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: goTo,
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.grid_view_outlined), selectedIcon: Icon(Icons.grid_view_rounded, color: W2W.primary), label: 'Home'),
-          NavigationDestination(icon: Icon(Icons.inventory_2_outlined), selectedIcon: Icon(Icons.inventory_2, color: W2W.primary), label: 'Inventory'),
-          NavigationDestination(icon: Icon(Icons.volunteer_activism_outlined), selectedIcon: Icon(Icons.volunteer_activism, color: W2W.primary), label: 'Donations'),
-          NavigationDestination(icon: Icon(Icons.insights_outlined), selectedIcon: Icon(Icons.insights, color: W2W.primary), label: 'Reports'),
-          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person, color: W2W.primary), label: 'Profile'),
+        destinations: [
+          NavigationDestination(icon: Icon(Icons.grid_view_outlined), selectedIcon: Icon(Icons.grid_view_rounded, color: W2W.primary), label: t('Home')),
+          NavigationDestination(icon: Icon(Icons.inventory_2_outlined), selectedIcon: Icon(Icons.inventory_2, color: W2W.primary), label: t('Inventory')),
+          NavigationDestination(icon: Icon(Icons.volunteer_activism_outlined), selectedIcon: Icon(Icons.volunteer_activism, color: W2W.primary), label: t('Donations')),
+          NavigationDestination(icon: Icon(Icons.insights_outlined), selectedIcon: Icon(Icons.insights, color: W2W.primary), label: t('Reports')),
+          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person, color: W2W.primary), label: t('Profile')),
         ],
       ),
     );

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../l10n.dart';
 import '../../data/repo.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
@@ -28,16 +29,16 @@ class _DriverShellState extends State<DriverShell> {
     ];
     return Scaffold(
       appBar: AppBar(
-        title: Row(children: [Image.asset('assets/logo_mark.png', height: 32), const SizedBox(width: 8), const Text('Deliveries')]),
+        title: Row(children: [Image.asset('assets/logo_mark.png', height: 32), const SizedBox(width: 8), Text(t('Deliveries'))]),
       ),
       body: IndexedStack(index: _tab, children: pages),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.work_outline), selectedIcon: Icon(Icons.work, color: W2W.primary), label: 'Available'),
-          NavigationDestination(icon: Icon(Icons.local_shipping_outlined), selectedIcon: Icon(Icons.local_shipping, color: W2W.primary), label: 'My deliveries'),
-          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person, color: W2W.primary), label: 'Profile'),
+        destinations: [
+          NavigationDestination(icon: Icon(Icons.work_outline), selectedIcon: Icon(Icons.work, color: W2W.primary), label: t('Available')),
+          NavigationDestination(icon: Icon(Icons.local_shipping_outlined), selectedIcon: Icon(Icons.local_shipping, color: W2W.primary), label: t('My deliveries')),
+          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person, color: W2W.primary), label: t('Profile')),
         ],
       ),
     );
@@ -58,8 +59,8 @@ class _DeliveryList extends StatelessWidget {
         if (rows.isEmpty) {
           return EmptyState(
             icon: open ? Icons.work_off_outlined : Icons.local_shipping_outlined,
-            title: open ? 'No open jobs' : 'No deliveries yet',
-            message: open ? 'New jobs appear when a charity accepts a donation.' : 'Accept a job from the Available tab.',
+            title: open ? t('No open jobs') : t('No deliveries yet'),
+            message: open ? t('New jobs appear when a charity accepts a donation.') : t('Accept a job from the Available tab.'),
           );
         }
         return ListView(
@@ -104,11 +105,11 @@ class _DeliveryCard extends StatelessWidget {
               StatusChip.forStatus(d['status']),
             ]),
             const SizedBox(height: 10),
-            _stop(Icons.storefront, 'Pick up', '${branch['name'] ?? ''}', '${branch['street'] ?? ''}, ${branch['city'] ?? ''}'),
+            _stop(Icons.storefront, t('Pick up'), '${branch['name'] ?? ''}', '${branch['street'] ?? ''}, ${branch['city'] ?? ''}'),
             const Padding(padding: EdgeInsets.only(left: 11), child: SizedBox(height: 14, child: VerticalDivider(width: 2, thickness: 2))),
-            _stop(Icons.volunteer_activism, 'Deliver to', '${charity['name'] ?? ''}', '${charity['street'] ?? ''}, ${charity['city'] ?? ''}'),
+            _stop(Icons.volunteer_activism, t('Deliver to'), '${charity['name'] ?? ''}', '${charity['street'] ?? ''}, ${charity['city'] ?? ''}'),
             const SizedBox(height: 8),
-            Text('${fmt(n(a['quantity']))} kg · pickup by ${fmtDateTime((a['donation'] as Map?)?['pickup_deadline'])}',
+            Text(tf('{qty} kg · pickup by {date}', {'qty': fmt(n(a['quantity'])), 'date': fmtDateTime((a['donation'] as Map?)?['pickup_deadline'])}),
                 style: const TextStyle(color: W2W.onSurfaceVariant, fontSize: 13)),
           ]),
         ),
@@ -196,7 +197,7 @@ class _DeliveryDetailsScreenState extends State<DeliveryDetailsScreen> {
               ]),
             ),
           ),
-          const SectionTitle('Route'),
+          SectionTitle(t('Route')),
           Card(
             child: Column(children: [
               ListTile(
@@ -211,13 +212,13 @@ class _DeliveryDetailsScreenState extends State<DeliveryDetailsScreen> {
               ),
               ListTile(
                 leading: const Icon(Icons.scale, color: W2W.primary),
-                title: Text('${fmt(n(a['quantity']))} kg of food'),
-                subtitle: const Text('Keep chilled items below 5 °C during transport'),
+                title: Text(tf('{qty} kg of food', {'qty': fmt(n(a['quantity']))})),
+                subtitle: Text(t('Keep chilled items below 5 °C during transport')),
               ),
             ]),
           ),
-          const SectionTitle('Food safety checks'),
-          if (_checks.isEmpty) const Text('No check recorded yet. Check the food at pickup before loading.'),
+          SectionTitle(t('Food safety checks')),
+          if (_checks.isEmpty) Text(t('No check recorded yet. Check the food at pickup before loading.')),
           for (final c in _checks)
             Card(
               margin: const EdgeInsets.only(bottom: 8),
@@ -225,7 +226,7 @@ class _DeliveryDetailsScreenState extends State<DeliveryDetailsScreen> {
                 leading: Icon(c['compliance_status'] == 'passed' ? Icons.verified : Icons.dangerous,
                     color: c['compliance_status'] == 'passed' ? W2W.primary : W2W.error),
                 title: Text('${pretty(c['compliance_status'])} · ${c['temperature_c']} °C'),
-                subtitle: Text('Packaging ${c['packaging_condition']} · food ${c['food_condition']} · ${fmtDateTime(c['check_time'])}'),
+                subtitle: Text(tf('Packaging {p} · food {f} · {date}', {'p': pretty(c['packaging_condition']), 'f': pretty(c['food_condition']), 'date': fmtDateTime(c['check_time'])})),
               ),
             ),
           const SizedBox(height: 20),
@@ -236,16 +237,16 @@ class _DeliveryDetailsScreenState extends State<DeliveryDetailsScreen> {
                   : () => _run(() async {
                         await Repo.claimDelivery(_id, widget.profile);
                         setState(() => _mine = true);
-                      }, 'Job accepted'),
+                      }, t('Job accepted')),
               icon: const Icon(Icons.check),
-              label: const Text('Accept this job'),
+              label: Text(t('Accept this job')),
             )
           else if (_mine && _status != 'delivered') ...[
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
               onPressed: _busy ? null : _safetyCheck,
               icon: const Icon(Icons.health_and_safety_outlined),
-              label: const Text('Record food safety check'),
+              label: Text(t('Record food safety check')),
             ),
             const SizedBox(height: 10),
             FilledButton(
@@ -256,12 +257,12 @@ class _DeliveryDetailsScreenState extends State<DeliveryDetailsScreen> {
                       _run(() async {
                         await Repo.setDeliveryStatus(_id, next);
                         setState(() => _status = next);
-                      }, 'Status: ${pretty(next)}');
+                      }, tf('Status: {s}', {'s': pretty(next)}));
                     },
               child: Text(switch (_status) {
-                'scheduled' => passed ? 'Confirm pickup' : 'Pass a safety check to pick up',
-                'picked_up' => 'Start trip',
-                _ => 'Confirm delivery',
+                'scheduled' => passed ? t('Confirm pickup') : t('Pass a safety check to pick up'),
+                'picked_up' => t('Start trip'),
+                _ => t('Confirm delivery'),
               }),
             ),
           ],
@@ -277,51 +278,51 @@ class _DeliveryDetailsScreenState extends State<DeliveryDetailsScreen> {
       context: context,
       builder: (c) => StatefulBuilder(
         builder: (c, set) => AlertDialog(
-          title: const Text('Food safety check'),
+          title: Text(t('Food safety check')),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
             TextField(
               controller: temp,
               keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
-              decoration: const InputDecoration(labelText: 'Temperature', suffixText: '°C'),
+              decoration: InputDecoration(labelText: t('Temperature'), suffixText: '°C'),
             ),
             const SizedBox(height: 10),
             DropdownButtonFormField<String>(
               initialValue: packaging,
-              decoration: const InputDecoration(labelText: 'Packaging'),
+              decoration: InputDecoration(labelText: t('Packaging')),
               items: [for (final v in ['good', 'acceptable', 'damaged']) DropdownMenuItem(value: v, child: Text(pretty(v)))],
               onChanged: (v) => set(() => packaging = v!),
             ),
             const SizedBox(height: 10),
             DropdownButtonFormField<String>(
               initialValue: food,
-              decoration: const InputDecoration(labelText: 'Food condition'),
+              decoration: InputDecoration(labelText: t('Food condition')),
               items: [for (final v in ['fresh', 'acceptable', 'unsafe']) DropdownMenuItem(value: v, child: Text(pretty(v)))],
               onChanged: (v) => set(() => food = v!),
             ),
           ]),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-            FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(90, 44)), onPressed: () => Navigator.pop(c, true), child: const Text('Save')),
+            TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t('Cancel'))),
+            FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(90, 44)), onPressed: () => Navigator.pop(c, true), child: Text(t('Save'))),
           ],
         ),
       ),
     );
     if (ok != true) return;
-    final t = num.tryParse(temp.text);
-    if (t == null) {
-      if (mounted) toast(context, 'Enter a valid temperature', error: true);
+    final tempValue = num.tryParse(temp.text);
+    if (tempValue == null) {
+      if (mounted) toast(context, t('Enter a valid temperature'), error: true);
       return;
     }
-    final passed = food != 'unsafe' && packaging != 'damaged' && t <= 8;
+    final passed = food != 'unsafe' && packaging != 'damaged' && tempValue <= 8;
     await _run(() async {
       await Repo.addSafetyCheck({
         'delivery_id': _id,
-        'temperature_c': t,
+        'temperature_c': tempValue,
         'packaging_condition': packaging,
         'food_condition': food,
         'compliance_status': passed ? 'passed' : 'failed',
       });
       await _loadChecks();
-    }, passed ? 'Check passed' : 'Check failed – do not deliver this food');
+    }, passed ? t('Check passed') : t('Check failed – do not deliver this food'));
   }
 }

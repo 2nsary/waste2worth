@@ -1,5 +1,6 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../l10n.dart';
 import 'package:intl/intl.dart';
 import '../../config.dart';
 import '../../data/repo.dart';
@@ -17,7 +18,7 @@ class ReportsTab extends StatelessWidget {
     return DefaultTabController(
       length: 3,
       child: Column(children: [
-        const TabBar(tabs: [Tab(text: 'Waste analysis'), Tab(text: 'Forecast'), Tab(text: 'Discounts')]),
+        TabBar(tabs: [Tab(text: t('Waste analysis')), Tab(text: t('Forecast')), Tab(text: t('Discounts'))]),
         Expanded(
           child: TabBarView(children: [
             _WasteAnalysis(branchId: id),
@@ -51,18 +52,18 @@ class _WasteAnalysis extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           children: [
             Row(children: [
-              Expanded(child: StatCard(icon: Icons.delete_outline, value: '${fmt(total)} kg', label: 'Last ${rows.length} records', color: W2W.error)),
+              Expanded(child: StatCard(icon: Icons.delete_outline, value: '${fmt(total)} kg', label: tf('Last {n} records', {'n': rows.length}), color: W2W.error)),
               const SizedBox(width: 12),
               Expanded(
                 child: StatCard(
                   icon: Icons.search,
                   value: entries.isEmpty ? '-' : pretty(entries.first.key),
-                  label: 'Top root cause',
+                  label: t('Top root cause'),
                   color: W2W.tertiary,
                 ),
               ),
             ]),
-            const SectionTitle('Waste by reason'),
+            SectionTitle(t('Waste by reason')),
             if (entries.isNotEmpty)
               Card(
                 child: Padding(
@@ -104,7 +105,7 @@ class _WasteAnalysis extends StatelessWidget {
                   ]),
                 ),
               ),
-            const SectionTitle('Recent waste records'),
+            SectionTitle(t('Recent waste records')),
             for (final r in rows.take(25))
               Card(
                 margin: const EdgeInsets.only(bottom: 8),
@@ -132,7 +133,7 @@ class _Forecast extends StatelessWidget {
       load: () => Repo.forecasts(branchId),
       builder: (context, rows, reload) {
         if (rows.isEmpty) {
-          return const EmptyState(icon: Icons.query_stats, title: 'No forecast yet', message: 'Forecasts for this branch will appear here.');
+          return EmptyState(icon: Icons.query_stats, title: t('No forecast yet'), message: t('Forecasts for this branch will appear here.'));
         }
         final latestModel = rows.map((r) => r['model_version'] as String).reduce((a, b) => a.compareTo(b) >= 0 ? a : b);
         final data = rows.where((r) => r['model_version'] == latestModel).toList();
@@ -159,20 +160,20 @@ class _Forecast extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           children: [
             Row(children: [
-              const Text('SMART LOGISTICS', style: TextStyle(color: W2W.primary, fontWeight: FontWeight.w700)),
+              Text(t('SMART LOGISTICS'), style: TextStyle(color: W2W.primary, fontWeight: FontWeight.w700)),
               const Spacer(),
-              StatusChip('Model $latestModel'),
+              StatusChip(tf('Model {m}', {'m': latestModel})),
             ]),
-            const Text('Predict demand and plan your stock smarter.', style: TextStyle(color: W2W.onSurfaceVariant)),
+            Text(t('Predict demand and plan your stock smarter.'), style: TextStyle(color: W2W.onSurfaceVariant)),
             const SizedBox(height: 12),
             Row(children: [
-              Expanded(child: StatCard(icon: Icons.trending_up, value: fmt(next.fold<num>(0, (s, r) => s + n(r['predicted_quantity']))), label: 'Predicted (next days)')),
+              Expanded(child: StatCard(icon: Icons.trending_up, value: fmt(next.fold<num>(0, (s, r) => s + n(r['predicted_quantity']))), label: t('Predicted (next days)'))),
               const SizedBox(width: 12),
               Expanded(
                   child: StatCard(
-                      icon: Icons.verified, value: '${(100 - forecastMape).toStringAsFixed(1)}%', label: 'Model accuracy (test set)', color: W2W.tertiary)),
+                      icon: Icons.verified, value: '${(100 - forecastMape).toStringAsFixed(1)}%', label: t('Model accuracy (test set)'), color: W2W.tertiary)),
             ]),
-            const SectionTitle('Demand velocity'),
+            SectionTitle(t('Demand velocity')),
             Card(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(8, 20, 20, 8),
@@ -224,21 +225,21 @@ class _Forecast extends StatelessWidget {
                 ),
               ),
             ),
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 6),
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Icon(Icons.circle, size: 10, color: W2W.primary), Text(' Predicted   '),
-                Icon(Icons.circle, size: 10, color: W2W.tertiary), Text(' Actual'),
+                Icon(Icons.circle, size: 10, color: W2W.primary), Text(t(' Predicted   ')),
+                Icon(Icons.circle, size: 10, color: W2W.tertiary), Text(t(' Actual')),
               ]),
             ),
-            SectionTitle('Category forecast', trailing: Text('avg. confidence ${(avgConf * 100).toStringAsFixed(0)}%', style: const TextStyle(fontSize: 12))),
+            SectionTitle(t('Category forecast'), trailing: Text(tf('avg. confidence {n}%', {'n': (avgConf * 100).toStringAsFixed(0)}), style: const TextStyle(fontSize: 12))),
             for (final e in (byCat.entries.toList()..sort((a, b) => b.value.compareTo(a.value))))
               Card(
                 margin: const EdgeInsets.only(bottom: 8),
                 child: ListTile(
                   leading: CategoryIcon(e.key),
-                  title: Text(e.key, style: const TextStyle(fontWeight: FontWeight.w600)),
-                  subtitle: Text('Prepare about ${fmt(e.value / (next.map((r) => r['forecast_date']).toSet().length.clamp(1, 99)))} units / day'),
+                  title: Text(t(e.key), style: const TextStyle(fontWeight: FontWeight.w600)),
+                  subtitle: Text(tf('Prepare about {n} units / day', {'n': fmt(e.value / (next.map((r) => r['forecast_date']).toSet().length.clamp(1, 99)))})),
                   trailing: Text(fmt(e.value), style: const TextStyle(fontWeight: FontWeight.w700)),
                 ),
               ),
@@ -273,32 +274,32 @@ class _DiscountsState extends State<_Discounts> {
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Row(children: [
+                Row(children: [
                   Icon(Icons.local_offer, color: W2W.primary),
                   SizedBox(width: 8),
-                  Text('Smart discount suggestions', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                  Text(t('Smart discount suggestions'), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
                 ]),
                 const SizedBox(height: 6),
-                const Text('Items expiring within 4 days get 15–50% off so they sell before they become waste.'),
+                Text(t('Items expiring within 4 days get 15–50% off so they sell before they become waste.')),
                 const SizedBox(height: 10),
                 OutlinedButton.icon(
                   onPressed: () async {
                     try {
                       final count = await Repo.suggestDiscounts();
-                      if (context.mounted) toast(context, '$count new suggestions');
+                      if (context.mounted) toast(context, tf('{n} new suggestions', {'n': count}));
                       reload();
                     } catch (e) {
                       if (context.mounted) toast(context, errorText(e), error: true);
                     }
                   },
                   icon: const Icon(Icons.auto_awesome),
-                  label: const Text('Scan inventory now'),
+                  label: Text(t('Scan inventory now')),
                 ),
               ]),
             ),
           ),
           const SizedBox(height: 12),
-          if (rows.isEmpty) const Padding(padding: EdgeInsets.all(24), child: Center(child: Text('No discount suggestions right now'))),
+          if (rows.isEmpty) Padding(padding: EdgeInsets.all(24), child: Center(child: Text(t('No discount suggestions right now')))),
           for (final r in rows)
             Card(
               margin: const EdgeInsets.only(bottom: 10),
@@ -314,7 +315,7 @@ class _DiscountsState extends State<_Discounts> {
                   ]),
                   const SizedBox(height: 4),
                   Text('#${(r['inventory'] as Map)['batch_number']} · ${fmt(n((r['inventory'] as Map)['quantity']))} ${(r['inventory'] as Map)['unit']} · '
-                      'expires ${fmtDate((r['inventory'] as Map)['expiry_date'])}',
+                      '${tf('expires {date}', {'date': fmtDate((r['inventory'] as Map)['expiry_date'])})}',
                       style: const TextStyle(color: W2W.onSurfaceVariant, fontSize: 13)),
                   const SizedBox(height: 8),
                   Row(children: [
@@ -325,7 +326,7 @@ class _DiscountsState extends State<_Discounts> {
                     const Spacer(),
                     if (r['status'] == 'suggested') ...[
                       IconButton(
-                        tooltip: 'Reject',
+                        tooltip: t('Reject'),
                         onPressed: () async {
                           await Repo.setDiscountStatus(r['discount_id'] as int, 'rejected');
                           reload();
@@ -336,10 +337,10 @@ class _DiscountsState extends State<_Discounts> {
                         style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
                         onPressed: () async {
                           await Repo.setDiscountStatus(r['discount_id'] as int, 'approved');
-                          if (context.mounted) toast(context, 'Discount approved');
+                          if (context.mounted) toast(context, t('Discount approved'));
                           reload();
                         },
-                        child: const Text('Approve'),
+                        child: Text(t('Approve')),
                       ),
                     ] else
                       StatusChip.forStatus(r['status']),

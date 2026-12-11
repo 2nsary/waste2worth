@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../l10n.dart';
 import '../../data/repo.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
@@ -37,12 +38,12 @@ class _CharityShellState extends State<CharityShell> {
     if (_loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     if (_charity == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Waste2Worth')),
+        appBar: AppBar(title: Text(t('Waste2Worth'))),
         body: EmptyState(
           icon: Icons.volunteer_activism,
-          title: 'No charity profile',
-          message: 'Your account is not linked to a charity profile yet.',
-          action: TextButton(onPressed: Repo.signOut, child: const Text('Sign out')),
+          title: t('No charity profile'),
+          message: t('Your account is not linked to a charity profile yet.'),
+          action: TextButton(onPressed: Repo.signOut, child: Text(t('Sign out'))),
         ),
       );
     }
@@ -65,10 +66,10 @@ class _CharityShellState extends State<CharityShell> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.inbox_outlined), selectedIcon: Icon(Icons.inbox, color: W2W.primary), label: 'Offers'),
-          NavigationDestination(icon: Icon(Icons.history), label: 'Received'),
-          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person, color: W2W.primary), label: 'Profile'),
+        destinations: [
+          NavigationDestination(icon: Icon(Icons.inbox_outlined), selectedIcon: Icon(Icons.inbox, color: W2W.primary), label: t('Offers')),
+          NavigationDestination(icon: Icon(Icons.history), label: t('Received')),
+          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person, color: W2W.primary), label: t('Profile')),
         ],
       ),
     );
@@ -91,20 +92,20 @@ class _Offers extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           children: [
             if (!history) ...[
-              Text('Food offers', style: Theme.of(context).textTheme.headlineMedium),
-              const Text('Accept a donation and a driver will deliver it to you.', style: TextStyle(color: W2W.onSurfaceVariant)),
+              Text(t('Food offers'), style: Theme.of(context).textTheme.headlineMedium),
+              Text(t('Accept a donation and a driver will deliver it to you.'), style: TextStyle(color: W2W.onSurfaceVariant)),
             ] else ...[
               Row(children: [
                 Expanded(child: StatCard(icon: Icons.inventory, value: '${all.where((a) => a['status'] == 'completed').length}', label: 'Donations received')),
                 const SizedBox(width: 12),
-                Expanded(child: StatCard(icon: Icons.scale, value: '${fmt(received)} kg', label: 'Food received', color: W2W.tertiary)),
+                Expanded(child: StatCard(icon: Icons.scale, value: '${fmt(received)} kg', label: t('Food received'), color: W2W.tertiary)),
               ]),
             ],
             const SizedBox(height: 12),
             if (rows.isEmpty)
               Padding(
                 padding: const EdgeInsets.all(32),
-                child: Center(child: Text(history ? 'Nothing received yet' : 'No new offers right now')),
+                child: Center(child: Text(history ? t('Nothing received yet') : t('No new offers right now'))),
               ),
             for (final a in rows) _OfferCard(a: a, onChanged: reload),
           ],
@@ -141,13 +142,13 @@ class _OfferCard extends StatelessWidget {
           for (final i in items)
             Text('• ${((i['inventory'] as Map?)?['food_item'] as Map?)?['name'] ?? ''} — ${fmt(n(i['quantity']))} ${i['unit']}'),
           const SizedBox(height: 6),
-          Text('Total ${fmt(n(a['quantity']))} kg · pickup by ${fmtDateTime(d['pickup_deadline'])}', style: const TextStyle(fontWeight: FontWeight.w600)),
-          if (a['match_score'] != null) Text('Match score ${fmt(n(a['match_score']))}%', style: const TextStyle(color: W2W.primary, fontSize: 13)),
+          Text(tf('Total {qty} kg · pickup by {date}', {'qty': fmt(n(a['quantity'])), 'date': fmtDateTime(d['pickup_deadline'])}), style: const TextStyle(fontWeight: FontWeight.w600)),
+          if (a['match_score'] != null) Text(tf('Match score {n}%', {'n': fmt(n(a['match_score']))}), style: const TextStyle(color: W2W.primary, fontSize: 13)),
           if (delivery != null) ...[
             const SizedBox(height: 6),
             Row(children: [
               const Icon(Icons.local_shipping, size: 16, color: W2W.tertiary),
-              Text(' ${pretty(delivery['status'])} · ${delivery['driver_name'] ?? 'driver not assigned yet'} · ${delivery['tracking_number'] ?? ''}',
+              Text(' ${pretty(delivery['status'])} · ${delivery['driver_name'] ?? t('driver not assigned yet')} · ${delivery['tracking_number'] ?? ''}',
                   style: const TextStyle(fontSize: 13)),
             ]),
           ],
@@ -160,7 +161,7 @@ class _OfferCard extends StatelessWidget {
                     await Repo.respondAllocation(a['allocation_id'] as int, 'rejected');
                     onChanged();
                   },
-                  child: const Text('Decline'),
+                  child: Text(t('Decline')),
                 ),
               ),
               const SizedBox(width: 12),
@@ -170,13 +171,13 @@ class _OfferCard extends StatelessWidget {
                   onPressed: () async {
                     try {
                       await Repo.respondAllocation(a['allocation_id'] as int, 'accepted');
-                      if (context.mounted) toast(context, 'Accepted – a driver will be assigned');
+                      if (context.mounted) toast(context, t('Accepted – a driver will be assigned'));
                       onChanged();
                     } catch (e) {
                       if (context.mounted) toast(context, errorText(e), error: true);
                     }
                   },
-                  child: const Text('Accept'),
+                  child: Text(t('Accept')),
                 ),
               ),
             ]),
@@ -218,21 +219,21 @@ class _CharityProfileState extends State<_CharityProfile> {
           ),
         ),
         if (widget.charity['verification_status'] != 'verified')
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 8),
-            child: Text('An admin must verify your charity before it appears in donation matching.', style: TextStyle(color: W2W.tertiary)),
+            child: Text(t('An admin must verify your charity before it appears in donation matching.'), style: TextStyle(color: W2W.tertiary)),
           ),
-        const SectionTitle('What food do you need?'),
+        SectionTitle(t('What food do you need?')),
         Wrap(spacing: 6, runSpacing: 6, children: [
           for (final c in cats)
-            FilterChip(label: Text(c), selected: _needs.contains(c), onSelected: (v) => setState(() => v ? _needs.add(c) : _needs.remove(c))),
+            FilterChip(label: Text(t(c)), selected: _needs.contains(c), onSelected: (v) => setState(() => v ? _needs.add(c) : _needs.remove(c))),
         ]),
         const SizedBox(height: 14),
-        TextField(controller: _capacity, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Beneficiaries served')),
+        TextField(controller: _capacity, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('Beneficiaries served'))),
         const SizedBox(height: 12),
-        TextField(controller: _street, decoration: const InputDecoration(labelText: 'Street')),
+        TextField(controller: _street, decoration: InputDecoration(labelText: t('Street'))),
         const SizedBox(height: 12),
-        TextField(controller: _city, decoration: const InputDecoration(labelText: 'City')),
+        TextField(controller: _city, decoration: InputDecoration(labelText: t('City'))),
         const SizedBox(height: 16),
         FilledButton(
           onPressed: () async {
@@ -243,20 +244,20 @@ class _CharityProfileState extends State<_CharityProfile> {
                 'street': _street.text,
                 'city': _city.text,
               });
-              if (context.mounted) toast(context, 'Profile saved');
+              if (context.mounted) toast(context, t('Profile saved'));
               widget.onSaved();
             } catch (e) {
               if (context.mounted) toast(context, errorText(e), error: true);
             }
           },
-          child: const Text('Save'),
+          child: Text(t('Save')),
         ),
         const SizedBox(height: 24),
         OutlinedButton.icon(
           style: OutlinedButton.styleFrom(foregroundColor: W2W.error, minimumSize: const Size.fromHeight(48)),
           onPressed: Repo.signOut,
           icon: const Icon(Icons.logout),
-          label: const Text('Sign out'),
+          label: Text(t('Sign out')),
         ),
       ],
     );

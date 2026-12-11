@@ -5,15 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Waste2Worth – Admin Dashboard</title>
 <link rel="icon" href="../logo.png">
-<link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@600;700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@600;700&family=Plus+Jakarta+Sans:wght@400;600;700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="../i18n.js"></script>
 <style>
   :root { --primary:#156a5c; --primary-c:#8cd8c6; --surface:#f4fff9; --low:#d1fee9; --on:#002116; --muted:#3f4946;
           --tertiary:#8e4e18; --error:#ba1a1a; --line:#dcefe7; }
   * { box-sizing:border-box; margin:0; }
-  body { font-family:'Plus Jakarta Sans',system-ui,sans-serif; background:var(--surface); color:var(--on); }
-  h1,h2,h3 { font-family:Epilogue,sans-serif; }
+  body { font-family:'Plus Jakarta Sans','Cairo',system-ui,sans-serif; background:var(--surface); color:var(--on); }
+  h1,h2,h3 { font-family:Epilogue,'Cairo',sans-serif; }
   button, select, input { font:inherit; }
   .hidden { display:none !important; }
   /* login */
@@ -22,7 +23,7 @@
   .login-card img { height:70px; }
   .login-card h1 { margin:12px 0 4px; }
   .login-card p { color:var(--muted); margin-bottom:22px; }
-  label { display:block; text-align:left; font-weight:600; font-size:13px; margin:12px 0 6px; }
+  label { display:block; text-align:start; font-weight:600; font-size:13px; margin:12px 0 6px; }
   input, select { width:100%; padding:12px 14px; border:1px solid #bec9c5; border-radius:12px; background:#fff; }
   .btn { background:var(--primary); color:#fff; border:0; padding:12px 18px; border-radius:12px; font-weight:700; cursor:pointer; }
   .btn.full { width:100%; margin-top:20px; padding:14px; }
@@ -30,7 +31,7 @@
   .err { color:var(--error); font-size:14px; margin-top:12px; min-height:18px; }
   /* layout */
   #app { display:grid; grid-template-columns:240px 1fr; min-height:100vh; }
-  aside { background:#fff; border-right:1px solid var(--line); padding:20px 14px; position:sticky; top:0; height:100vh; }
+  aside { background:#fff; border-inline-end:1px solid var(--line); padding:20px 14px; position:sticky; top:0; height:100vh; }
   .brand { display:flex; align-items:center; gap:8px; margin-bottom:24px; padding:0 8px; }
   .brand img { height:34px; } .brand b { font-family:Epilogue; font-size:18px; }
   nav a { display:flex; gap:10px; align-items:center; padding:11px 12px; border-radius:12px; color:var(--on); text-decoration:none; font-weight:600; margin-bottom:4px; cursor:pointer; }
@@ -49,13 +50,13 @@
   .panel h3 { font-size:17px; margin-bottom:14px; }
   canvas { max-height:290px; }
   table { width:100%; border-collapse:collapse; font-size:14px; }
-  th { text-align:left; color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.4px; padding:10px 8px; border-bottom:1px solid var(--line); }
+  th { text-align:start; color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.4px; padding:10px 8px; border-bottom:1px solid var(--line); }
   td { padding:10px 8px; border-bottom:1px solid #eef6f2; vertical-align:middle; }
   td select { padding:6px 8px; width:auto; }
   .chip { display:inline-block; padding:3px 10px; border-radius:20px; font-size:12px; font-weight:700; background:#e3f4ee; color:var(--primary); }
   .chip.warn { background:#ffe7d6; color:var(--tertiary); } .chip.bad { background:#ffdad6; color:var(--error); }
   .muted { color:var(--muted); }
-  .toast { position:fixed; bottom:20px; right:20px; background:var(--primary); color:#fff; padding:12px 18px; border-radius:12px; font-weight:600; }
+  .toast { position:fixed; bottom:20px; inset-inline-end:20px; background:var(--primary); color:#fff; padding:12px 18px; border-radius:12px; font-weight:600; }
   @media (max-width:900px) { #app { grid-template-columns:1fr; } aside { position:static; height:auto; } .who { position:static; margin-top:10px; } main { padding:18px; } }
 </style>
 </head>
@@ -71,6 +72,7 @@
     <label for="password">Password</label>
     <input id="password" type="password" required autocomplete="current-password">
     <button class="btn full" type="submit">Sign in</button>
+    <button class="btn ghost full" type="button" data-lang-btn onclick="toggleLang()">العربية</button>
     <div class="err" id="loginErr"></div>
   </form>
 </section>
@@ -86,7 +88,7 @@
       <a data-page="donations">🚚 Donations & delivery</a>
       <a data-page="ai">🤖 AI models</a>
     </nav>
-    <div class="who"><div id="who"></div><button class="btn ghost" style="margin-top:8px;width:100%" id="logout">Sign out</button></div>
+    <div class="who"><div id="who"></div><button class="btn ghost" style="margin-top:8px;width:100%" data-lang-btn onclick="toggleLang()">العربية</button><button class="btn ghost" style="margin-top:8px;width:100%" id="logout">Sign out</button></div>
   </aside>
   <main>
     <!-- OVERVIEW -->
@@ -148,14 +150,14 @@ const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = (id) => document.getElementById(id);
 const fmt = (v, d = 0) => Number(v || 0).toLocaleString('en-US', { maximumFractionDigits: d });
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
-const pretty = (s) => s ? (s[0].toUpperCase() + s.slice(1)).replaceAll('_', ' ') : '-';
+const pretty = (s) => s ? T((s[0].toUpperCase() + s.slice(1)).replaceAll('_', ' ')) : '-';
 const chip = (s) => `<span class="chip ${['rejected','failed','cancelled','suspended','expired'].includes(s) ? 'bad' : ['pending','proposed','scheduled','available','matched'].includes(s) ? 'warn' : ''}">${esc(pretty(s))}</span>`;
 const COLORS = ['#156a5c', '#8e4e18', '#4f9d8c', '#e08e45', '#8cd8c6', '#6f7976', '#ba1a1a', '#2e7d32'];
 const charts = {};
 Chart.defaults.font.family = "'Plus Jakarta Sans', sans-serif";
 Chart.defaults.color = '#3f4946';
 
-function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.append(t); setTimeout(() => t.remove(), 2500); }
+function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = T(msg); document.body.append(t); setTimeout(() => t.remove(), 2500); }
 function chart(id, config) { charts[id]?.destroy(); charts[id] = new Chart($(id), config); }
 async function q(promise) { const { data, error } = await promise; if (error) { toast(error.message); throw error; } return data; }
 
@@ -166,7 +168,7 @@ async function start() {
   const profile = await q(db.from('app_user').select('*, role(name)').eq('user_id', session.user.id).maybeSingle());
   if (profile?.role?.name !== 'admin') {
     await db.auth.signOut();
-    return showLogin('This account is not an administrator.');
+    return showLogin(T('This account is not an administrator.'));
   }
   $('who').innerHTML = `<b>${esc(profile.first_name)} ${esc(profile.last_name)}</b><br>${esc(profile.email)}`;
   $('login').classList.add('hidden'); $('app').classList.remove('hidden');
@@ -191,7 +193,8 @@ $('nav').addEventListener('click', (e) => {
 });
 
 // ---------- overview ----------
-async function loadOverview() {
+async function loadOverview() { try { await _loadOverview(); } finally { translateDom(); } }
+async function _loadOverview() {
   const [k, months, cats, rescue, spikes, branches] = await Promise.all([
     q(db.from('v_kpis').select().single()),
     q(db.from('v_waste_by_branch_month').select()),
@@ -201,13 +204,13 @@ async function loadOverview() {
     q(db.from('branch').select('branch_id, name')),
   ]);
   const tiles = [
-    ['🗑️', fmt(k.total_waste_kg) + ' kg', 'Total food wasted'],
-    ['♻️', fmt(k.total_rescued_kg) + ' kg', 'Food rescued & donated'],
-    ['🌍', fmt(k.total_co2_avoided_kg / 1000, 1) + ' t', 'CO₂e avoided'],
-    ['⏰', fmt(k.items_expiring_soon), 'Batches expiring in 3 days'],
-    ['📦', fmt(k.open_donations), 'Open donations'],
-    ['🤝', fmt(k.verified_charities), 'Verified charities'],
-    ['🏪', fmt(k.organizations), 'Organizations'],
+    ['🗑️', fmt(k.total_waste_kg) + ' kg', T('Total food wasted')],
+    ['♻️', fmt(k.total_rescued_kg) + ' kg', T('Food rescued & donated')],
+    ['🌍', fmt(k.total_co2_avoided_kg / 1000, 1) + ' t', T('CO₂e avoided')],
+    ['⏰', fmt(k.items_expiring_soon), T('Batches expiring in 3 days')],
+    ['📦', fmt(k.open_donations), T('Open donations')],
+    ['🤝', fmt(k.verified_charities), T('Verified charities')],
+    ['🏪', fmt(k.organizations), T('Organizations')],
   ];
   $('kpis').innerHTML = tiles.map(([i, v, l]) => `<div class="kpi"><div class="i">${i}</div><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
 
@@ -220,12 +223,12 @@ async function loadOverview() {
   const byMonth = {}; months.forEach(r => byMonth[r.month] = (byMonth[r.month] || 0) + Number(r.wasted_kg));
   const mk = Object.keys(byMonth).sort();
   chart('cTrend', { type: 'line', data: { labels: mk.map(m => new Date(m).toLocaleString('en', { month: 'short', year: '2-digit' })),
-    datasets: [{ label: 'Waste (kg)', data: mk.map(m => byMonth[m]), borderColor: '#156a5c', backgroundColor: 'rgba(21,106,92,.12)', fill: true, tension: .35 }] },
+    datasets: [{ label: T('Waste (kg)'), data: mk.map(m => byMonth[m]), borderColor: '#156a5c', backgroundColor: 'rgba(21,106,92,.12)', fill: true, tension: .35 }] },
     options: { plugins: { legend: { display: false } } } });
 
   chart('cRescue', { type: 'bar', data: { labels: rescue.map(r => new Date(r.month).toLocaleString('en', { month: 'short' })),
-    datasets: [{ label: 'Rescued (kg)', data: rescue.map(r => r.rescued_kg), backgroundColor: '#156a5c', borderRadius: 6 },
-               { label: 'CO₂ avoided (kg)', data: rescue.map(r => r.co2_avoided_kg), backgroundColor: '#e08e45', borderRadius: 6 }] } });
+    datasets: [{ label: T('Rescued (kg)'), data: rescue.map(r => r.rescued_kg), backgroundColor: '#156a5c', borderRadius: 6 },
+               { label: T('CO₂ avoided (kg)'), data: rescue.map(r => r.co2_avoided_kg), backgroundColor: '#e08e45', borderRadius: 6 }] } });
 
   const byBranch = {}; months.forEach(r => byBranch[r.branch] = (byBranch[r.branch] || 0) + Number(r.wasted_kg));
   const bk = Object.keys(byBranch).sort((a, b) => byBranch[b] - byBranch[a]);
@@ -236,17 +239,18 @@ async function loadOverview() {
   cats.forEach(r => { byCat[r.category] = (byCat[r.category] || 0) + Number(r.wasted_kg);
     byReason[r.waste_reason] = (byReason[r.waste_reason] || 0) + Number(r.wasted_kg);
     co2[r.category] = (co2[r.category] || 0) + Number(r.co2_kg); });
-  chart('cCat', { type: 'doughnut', data: { labels: Object.keys(byCat), datasets: [{ data: Object.values(byCat), backgroundColor: COLORS }] },
+  chart('cCat', { type: 'doughnut', data: { labels: Object.keys(byCat).map(T), datasets: [{ data: Object.values(byCat), backgroundColor: COLORS }] },
     options: { plugins: { legend: { position: 'right' } } } });
   chart('cReason', { type: 'pie', data: { labels: Object.keys(byReason).map(pretty), datasets: [{ data: Object.values(byReason), backgroundColor: COLORS }] },
     options: { plugins: { legend: { position: 'right' } } } });
   const ck = Object.keys(co2).sort((a, b) => co2[b] - co2[a]);
-  chart('cCo2', { type: 'bar', data: { labels: ck, datasets: [{ data: ck.map(c => co2[c]), backgroundColor: '#8e4e18', borderRadius: 6 }] },
+  chart('cCo2', { type: 'bar', data: { labels: ck.map(T), datasets: [{ data: ck.map(c => co2[c]), backgroundColor: '#8e4e18', borderRadius: 6 }] },
     options: { plugins: { legend: { display: false } } } });
 }
 
 // ---------- organizations ----------
-async function loadOrgs() {
+async function loadOrgs() { try { await _loadOrgs(); } finally { translateDom(); } }
+async function _loadOrgs() {
   const orgs = await q(db.from('organization').select('*, branch(branch_id, name, city, status)').order('org_id'));
   $('tOrgs').innerHTML = `<tr><th>Organization</th><th>Type</th><th>Registration</th><th>City</th><th>Branches</th></tr>` +
     orgs.map(o => `<tr><td><b>${esc(o.name)}</b></td><td>${pretty(o.type)}</td><td>${esc(o.registration_number)}</td><td>${esc(o.city)}</td>
@@ -254,11 +258,12 @@ async function loadOrgs() {
 }
 
 // ---------- charities ----------
-async function loadCharities() {
+async function loadCharities() { try { await _loadCharities(); } finally { translateDom(); } }
+async function _loadCharities() {
   const rows = await q(db.from('charity_profile').select().order('charity_id'));
   $('tCharities').innerHTML = `<tr><th>Charity</th><th>Registration</th><th>City</th><th>Capacity</th><th>Needs</th><th>Verification</th></tr>` +
     rows.map(c => `<tr><td><b>${esc(c.name)}</b><br><span class="muted">${esc(c.contact_email)}</span></td><td>${esc(c.registration_number)}</td>
-      <td>${esc(c.city)}</td><td>${fmt(c.beneficiary_capacity)}</td><td>${(c.needed_categories || []).map(esc).join(', ')}</td>
+      <td>${esc(c.city)}</td><td>${fmt(c.beneficiary_capacity)}</td><td>${(c.needed_categories || []).map(x => esc(T(x))).join(', ')}</td>
       <td><select data-charity="${c.charity_id}">${['pending', 'verified', 'rejected'].map(s => `<option ${s === c.verification_status ? 'selected' : ''}>${s}</option>`).join('')}</select></td></tr>`).join('');
   $('tCharities').querySelectorAll('select').forEach(s => s.onchange = async () => {
     await q(db.from('charity_profile').update({ verification_status: s.value }).eq('charity_id', s.dataset.charity));
@@ -267,7 +272,8 @@ async function loadCharities() {
 }
 
 // ---------- users ----------
-async function loadUsers() {
+async function loadUsers() { try { await _loadUsers(); } finally { translateDom(); } }
+async function _loadUsers() {
   const [rows, roles] = await Promise.all([q(db.from('app_user').select('*, role(name)').order('created_at', { ascending: false })), q(db.from('role').select())]);
   $('tUsers').innerHTML = `<tr><th>Name</th><th>Email</th><th>Joined</th><th>Role</th><th>Status</th></tr>` +
     rows.map(u => `<tr><td><b>${esc(u.first_name)} ${esc(u.last_name)}</b></td><td>${esc(u.email)}</td><td>${new Date(u.created_at).toLocaleDateString()}</td>
@@ -282,7 +288,8 @@ async function loadUsers() {
 }
 
 // ---------- donations ----------
-async function loadDonations() {
+async function loadDonations() { try { await _loadDonations(); } finally { translateDom(); } }
+async function _loadDonations() {
   const rows = await q(db.from('donation').select('donation_id, donation_date, status, branch(name), donation_item(quantity), donation_allocation(status, match_score, charity_profile(name), delivery(status, driver_name, tracking_number))')
     .order('donation_date', { ascending: false }).limit(100));
   $('tDonations').innerHTML = `<tr><th>#</th><th>Date</th><th>Branch</th><th>Qty</th><th>Status</th><th>Charity</th><th>Match</th><th>Delivery</th></tr>` +
@@ -296,15 +303,18 @@ async function loadDonations() {
 }
 
 // ---------- AI ----------
-async function loadAI() {
-  chart('cModels', { type: 'bar', data: { labels: ['Decision Tree', 'Logistic Reg.', 'Random Forest', 'XGBoost'],
+async function loadAI() { try { await _loadAI(); } finally { translateDom(); } }
+async function _loadAI() {
+  chart('cModels', { type: 'bar', data: { labels: ['Decision Tree', 'Logistic Reg.', 'Random Forest', 'XGBoost'].map(T),
     datasets: [{ data: [85.2, 86.9, 87.5, 89.4], backgroundColor: ['#8cd8c6', '#8cd8c6', '#4f9d8c', '#156a5c'], borderRadius: 6 }] },
-    options: { plugins: { legend: { display: false } }, scales: { y: { min: 70, max: 100, title: { display: true, text: 'accuracy %' } } } } });
+    options: { plugins: { legend: { display: false } }, scales: { y: { min: 70, max: 100, title: { display: true, text: T('accuracy %') } } } } });
   const rows = await q(db.from('v_forecast_accuracy').select());
   $('tForecast').innerHTML = '<tr><th>Model version</th><th>Forecasts</th><th>Error (MAPE)</th></tr>' +
     rows.map(r => `<tr><td>${esc(r.model_version)}</td><td>${fmt(r.forecasts)}</td><td>${fmt(r.mape_pct, 1)}%</td></tr>`).join('');
 }
 
+function onLangChange() { const a = document.querySelector('#nav a.active'); if (a && !$('app').classList.contains('hidden')) loaders[a.dataset.page](); }
+translateDom();
 start();
 </script>
 </body>

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../l10n.dart';
 import '../../data/repo.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
@@ -42,33 +43,34 @@ class ProfileScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        _tile(context, Icons.edit_outlined, 'Edit profile', () => _edit(context)),
-        _tile(context, Icons.notifications_outlined, 'Notifications',
+        _tile(context, Icons.edit_outlined, t('Edit profile'), () => _edit(context)),
+        _tile(context, Icons.translate, '${t('Language')}: ${isAr ? 'العربية' : 'English'}', () => setLanguage(isAr ? 'en' : 'ar')),
+        _tile(context, Icons.notifications_outlined, t('Notifications'),
             () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen()))),
         if (isProvider) ...[
-          _tile(context, Icons.store_outlined, 'Organizations & branches',
+          _tile(context, Icons.store_outlined, t('Organizations & branches'),
               () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BranchesScreen()))),
-          _tile(context, Icons.badge_outlined, 'Staff management',
+          _tile(context, Icons.badge_outlined, t('Staff management'),
               () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StaffScreen()))),
-          _tile(context, Icons.travel_explore, 'Charity directory',
+          _tile(context, Icons.travel_explore, t('Charity directory'),
               () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CharityDiscoveryScreen()))),
         ],
         const SizedBox(height: 16),
         OutlinedButton.icon(
           style: OutlinedButton.styleFrom(foregroundColor: W2W.error, minimumSize: const Size.fromHeight(48)),
           onPressed: () async {
-            if (await confirm(context, 'Sign out?', 'You will need to log in again.', ok: 'Sign out')) {
+            if (await confirm(context, t('Sign out?'), t('You will need to log in again.'), ok: t('Sign out'))) {
               await Repo.signOut();
             }
           },
           icon: const Icon(Icons.logout),
-          label: const Text('Sign out'),
+          label: Text(t('Sign out')),
         ),
         const SizedBox(height: 16),
-        const Center(child: Text('Waste2Worth v1.0 · Phase 3', style: TextStyle(color: W2W.onSurfaceVariant, fontSize: 12))),
+        Center(child: Text(t('Waste2Worth v1.0 · Phase 3'), style: TextStyle(color: W2W.onSurfaceVariant, fontSize: 12))),
       ],
     );
-    return embedded ? body : Scaffold(appBar: AppBar(title: const Text('Profile')), body: body);
+    return embedded ? body : Scaffold(appBar: AppBar(title: Text(t('Profile'))), body: body);
   }
 
   Widget _tile(BuildContext context, IconData icon, String title, VoidCallback onTap) => Card(
@@ -82,32 +84,32 @@ class ProfileScreen extends StatelessWidget {
     final saved = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Edit profile'),
+        title: Text(t('Edit profile')),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: first, decoration: const InputDecoration(labelText: 'First name')),
+          TextField(controller: first, decoration: InputDecoration(labelText: t('First name'))),
           const SizedBox(height: 10),
-          TextField(controller: last, decoration: const InputDecoration(labelText: 'Last name')),
+          TextField(controller: last, decoration: InputDecoration(labelText: t('Last name'))),
         ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t('Cancel'))),
           FilledButton(
             style: FilledButton.styleFrom(minimumSize: const Size(90, 44)),
             onPressed: () => Navigator.pop(c, true),
-            child: const Text('Save'),
+            child: Text(t('Save')),
           ),
         ],
       ),
     );
     if (saved != true) return;
     if (first.text.trim().isEmpty || last.text.trim().isEmpty) {
-      if (context.mounted) toast(context, 'Names cannot be empty', error: true);
+      if (context.mounted) toast(context, t('Names cannot be empty'), error: true);
       return;
     }
     try {
       await Repo.updateProfile({'first_name': first.text.trim(), 'last_name': last.text.trim()});
       profile['first_name'] = first.text.trim();
       profile['last_name'] = last.text.trim();
-      if (context.mounted) toast(context, 'Profile updated');
+      if (context.mounted) toast(context, t('Profile updated'));
     } catch (e) {
       if (context.mounted) toast(context, errorText(e), error: true);
     }

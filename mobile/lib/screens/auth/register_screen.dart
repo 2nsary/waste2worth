@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../l10n.dart';
 import '../../data/repo.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
@@ -23,12 +24,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _password = TextEditingController();
   bool _busy = false;
 
-  static const _types = [
-    ('food_provider', Icons.storefront, 'Food Provider', 'Track inventory and surplus, forecast demand and donate before food goes to waste.',
-        ['Restaurants', 'Supermarkets', 'Hotels & Cafes']),
-    ('charity', Icons.volunteer_activism, 'Charity Organization', 'Receive ready-to-pickup food donations and support people in need.',
-        ['Food banks', 'Shelters', 'NGOs']),
-    ('driver', Icons.local_shipping, 'Delivery Driver', 'Pick up surplus food and deliver it safely to charities.', ['Volunteers', 'Couriers']),
+  static List<(String, IconData, String, String, List<String>)> get _types => [
+    ('food_provider', Icons.storefront, t('Food Provider'), t('Track inventory and surplus, forecast demand and donate before food goes to waste.'),
+        [t('Restaurants'), t('Supermarkets'), t('Hotels & Cafes')]),
+    ('charity', Icons.volunteer_activism, t('Charity Organization'), t('Receive ready-to-pickup food donations and support people in need.'),
+        [t('Food banks'), t('Shelters'), t('NGOs')]),
+    ('driver', Icons.local_shipping, t('Delivery Driver'), t('Pick up surplus food and deliver it safely to charities.'), [t('Volunteers'), t('Couriers')]),
   ];
 
   Future<void> _submit() async {
@@ -51,9 +52,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
         await showDialog(
           context: context,
           builder: (c) => AlertDialog(
-            title: const Text('Confirm your email'),
-            content: Text('We sent a confirmation link to ${_email.text}. Open it, then log in.'),
-            actions: [FilledButton(onPressed: () => Navigator.pop(c), child: const Text('OK'))],
+            title: Text(t('Confirm your email')),
+            content: Text(tf('We sent a confirmation link to {email}. Open it, then log in.', {'email': _email.text})),
+            actions: [FilledButton(onPressed: () => Navigator.pop(c), child: Text(t('OK')))],
           ),
         );
         if (mounted) Navigator.pop(context);
@@ -70,7 +71,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return Scaffold(
       appBar: AppBar(
         leading: BackButton(onPressed: () => _step == 0 ? Navigator.pop(context) : setState(() => _step = 0)),
-        title: Text('Step ${_step + 1} of 2'),
+        title: Text(tf('Step {n} of 2', {'n': _step + 1})),
       ),
       body: SafeArea(child: _step == 0 ? _chooseType() : _details()),
     );
@@ -82,34 +83,34 @@ class _RegisterScreenState extends State<RegisterScreen> {
       children: [
         LinearProgressIndicator(value: .5, borderRadius: BorderRadius.circular(4)),
         const SizedBox(height: 20),
-        Text('Join Waste2Worth', style: Theme.of(context).textTheme.headlineLarge, textAlign: TextAlign.center),
+        Text(t('Join Waste2Worth'), style: Theme.of(context).textTheme.headlineLarge, textAlign: TextAlign.center),
         const SizedBox(height: 6),
-        const Text('Choose how you want to make an impact', textAlign: TextAlign.center, style: TextStyle(color: W2W.onSurfaceVariant)),
+        Text(t('Choose how you want to make an impact'), textAlign: TextAlign.center, style: TextStyle(color: W2W.onSurfaceVariant)),
         const SizedBox(height: 20),
-        for (final t in _types) ...[
+        for (final ty in _types) ...[
           InkWell(
             borderRadius: BorderRadius.circular(16),
-            onTap: () => setState(() => _role = t.$1),
+            onTap: () => setState(() => _role = ty.$1),
             child: Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: _role == t.$1 ? W2W.primary : W2W.outline, width: _role == t.$1 ? 2 : 1),
+                border: Border.all(color: _role == ty.$1 ? W2W.primary : W2W.outline, width: _role == ty.$1 ? 2 : 1),
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  CircleAvatar(backgroundColor: W2W.surfaceLow, child: Icon(t.$2, color: W2W.primary)),
+                  CircleAvatar(backgroundColor: W2W.surfaceLow, child: Icon(ty.$2, color: W2W.primary)),
                   const Spacer(),
-                  Icon(_role == t.$1 ? Icons.check_circle : Icons.radio_button_unchecked,
-                      color: _role == t.$1 ? W2W.primary : W2W.outline),
+                  Icon(_role == ty.$1 ? Icons.check_circle : Icons.radio_button_unchecked,
+                      color: _role == ty.$1 ? W2W.primary : W2W.outline),
                 ]),
                 const SizedBox(height: 12),
-                Text(t.$3, style: Theme.of(context).textTheme.titleLarge),
+                Text(ty.$3, style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: 4),
-                Text(t.$4, style: const TextStyle(color: W2W.onSurfaceVariant)),
+                Text(ty.$4, style: const TextStyle(color: W2W.onSurfaceVariant)),
                 const SizedBox(height: 10),
-                Wrap(spacing: 6, children: [for (final tag in t.$5) StatusChip(tag)]),
+                Wrap(spacing: 6, children: [for (final tag in ty.$5) StatusChip(tag)]),
               ]),
             ),
           ),
@@ -119,7 +120,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         FilledButton.icon(
           onPressed: () => setState(() => _step = 1),
           icon: const Icon(Icons.arrow_forward),
-          label: const Text('Continue'),
+          label: Text(t('Continue')),
         ),
       ],
     );
@@ -134,41 +135,41 @@ class _RegisterScreenState extends State<RegisterScreen> {
         children: [
           LinearProgressIndicator(value: 1, borderRadius: BorderRadius.circular(4)),
           const SizedBox(height: 20),
-          Text('Create your account', style: Theme.of(context).textTheme.headlineMedium),
+          Text(t('Create your account'), style: Theme.of(context).textTheme.headlineMedium),
           const SizedBox(height: 20),
           Row(children: [
-            Expanded(child: _field(_first, 'First name', Icons.person_outline)),
+            Expanded(child: _field(_first, t('First name'), Icons.person_outline)),
             const SizedBox(width: 12),
-            Expanded(child: _field(_last, 'Last name', null)),
+            Expanded(child: _field(_last, t('Last name'), null)),
           ]),
-          if (isCharity) ...[const SizedBox(height: 14), _field(_org, 'Charity name', Icons.volunteer_activism_outlined)],
+          if (isCharity) ...[const SizedBox(height: 14), _field(_org, t('Charity name'), Icons.volunteer_activism_outlined)],
           const SizedBox(height: 14),
           TextFormField(
             controller: _email,
             keyboardType: TextInputType.emailAddress,
-            decoration: const InputDecoration(labelText: 'Email', prefixIcon: Icon(Icons.mail_outline)),
+            decoration: InputDecoration(labelText: t('Email'), prefixIcon: Icon(Icons.mail_outline)),
             validator: (v) => RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v ?? '') ? null : 'Enter a valid email',
           ),
           const SizedBox(height: 14),
           TextFormField(
             controller: _phone,
             keyboardType: TextInputType.phone,
-            decoration: const InputDecoration(labelText: 'Phone (e.g. +201012345678)', prefixIcon: Icon(Icons.phone_outlined)),
+            decoration: InputDecoration(labelText: t('Phone (e.g. +201012345678)'), prefixIcon: Icon(Icons.phone_outlined)),
             validator: (v) => (v == null || v.isEmpty || RegExp(r'^\+?[0-9]{8,15}$').hasMatch(v)) ? null : 'Digits only, 8–15',
           ),
           const SizedBox(height: 14),
           TextFormField(
             controller: _password,
             obscureText: true,
-            decoration: const InputDecoration(labelText: 'Password', prefixIcon: Icon(Icons.lock_outline)),
-            validator: (v) => (v == null || v.length < 8) ? 'At least 8 characters' : null,
+            decoration: InputDecoration(labelText: t('Password'), prefixIcon: Icon(Icons.lock_outline)),
+            validator: (v) => (v == null || v.length < 8) ? t('At least 8 characters') : null,
           ),
           const SizedBox(height: 24),
           FilledButton(
             onPressed: _busy ? null : _submit,
             child: _busy
                 ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                : const Text('Create account'),
+                : Text(t('Create account')),
           ),
         ],
       ),
@@ -178,6 +179,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget _field(TextEditingController c, String label, IconData? icon) => TextFormField(
         controller: c,
         decoration: InputDecoration(labelText: label, prefixIcon: icon == null ? null : Icon(icon)),
-        validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
+        validator: (v) => (v == null || v.trim().isEmpty) ? t('Required') : null,
       );
 }

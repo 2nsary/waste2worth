@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../l10n.dart';
 import '../../data/repo.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
@@ -31,7 +32,7 @@ class _InventoryTabState extends State<InventoryTab> {
           if (added == true) _key.currentState?.reload();
         },
         icon: const Icon(Icons.add),
-        label: const Text('Add stock'),
+        label: Text(t('Add stock')),
       ),
       body: AsyncView<List<Json>>(
         key: _key,
@@ -47,11 +48,11 @@ class _InventoryTabState extends State<InventoryTab> {
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
             children: [
-              Text('Expiry Alerts', style: Theme.of(context).textTheme.headlineMedium),
-              const Text('Take action before food goes to waste.', style: TextStyle(color: W2W.onSurfaceVariant)),
+              Text(t('Expiry Alerts'), style: Theme.of(context).textTheme.headlineMedium),
+              Text(t('Take action before food goes to waste.'), style: TextStyle(color: W2W.onSurfaceVariant)),
               const SizedBox(height: 12),
               TextField(
-                decoration: const InputDecoration(hintText: 'Search item, batch or category', prefixIcon: Icon(Icons.search), isDense: true),
+                decoration: InputDecoration(hintText: t('Search item, batch or category'), prefixIcon: Icon(Icons.search), isDense: true),
                 onChanged: (v) => setState(() => _search = v),
               ),
               const SizedBox(height: 10),
@@ -62,7 +63,7 @@ class _InventoryTabState extends State<InventoryTab> {
                     Padding(
                       padding: const EdgeInsets.only(right: 8),
                       child: ChoiceChip(
-                        label: Text('${f == 'ok' ? 'Fresh' : pretty(f)} (${count(f)})'),
+                        label: Text('${f == 'ok' ? t('Fresh') : pretty(f)} (${count(f)})'),
                         selected: _filter == f,
                         onSelected: (_) => setState(() => _filter = f),
                       ),
@@ -71,7 +72,7 @@ class _InventoryTabState extends State<InventoryTab> {
               ),
               const SizedBox(height: 8),
               if (items.isEmpty)
-                const Padding(padding: EdgeInsets.all(32), child: Center(child: Text('No items here')))
+                Padding(padding: EdgeInsets.all(32), child: Center(child: Text(t('No items here'))))
               else
                 for (final i in items) _InventoryCard(item: i, branch: widget.branch, onChanged: reload),
             ],
@@ -109,14 +110,14 @@ class _InventoryCard extends StatelessWidget {
                   Text('#${item['batch_number']}', style: const TextStyle(color: W2W.onSurfaceVariant, fontSize: 12)),
                 ]),
               ),
-              StatusChip(days < 0 ? 'Expired' : (days == 0 ? 'Today' : '$days days left'), color: color),
+              StatusChip(days < 0 ? t('Expired') : (days == 0 ? t('Today') : tf('{n} days left', {'n': days})), color: color),
             ]),
             const SizedBox(height: 10),
             Row(children: [
-              Text('Remaining: ', style: const TextStyle(color: W2W.onSurfaceVariant)),
+              Text(t('Remaining: '), style: const TextStyle(color: W2W.onSurfaceVariant)),
               Text('${fmt(n(item['quantity']))} ${item['unit']}', style: const TextStyle(fontWeight: FontWeight.w700)),
               const Spacer(),
-              Text('Expiry: ${fmtDate(item['expiry_date'])}', style: const TextStyle(color: W2W.onSurfaceVariant, fontSize: 13)),
+              Text(tf('Expiry: {date}', {'date': fmtDate(item['expiry_date'])}), style: const TextStyle(color: W2W.onSurfaceVariant, fontSize: 13)),
             ]),
             const SizedBox(height: 10),
             Row(children: [
@@ -125,13 +126,13 @@ class _InventoryCard extends StatelessWidget {
                   style: FilledButton.styleFrom(backgroundColor: W2W.error, minimumSize: const Size(0, 40)),
                   onPressed: () => _recordWaste(context),
                   icon: const Icon(Icons.delete_outline, size: 18),
-                  label: const Text('Record waste'),
+                  label: Text(t('Record waste')),
                 )
               else
                 OutlinedButton.icon(
                   onPressed: () => _recordWaste(context),
                   icon: const Icon(Icons.delete_outline, size: 18),
-                  label: const Text('Record waste'),
+                  label: Text(t('Record waste')),
                 ),
               const SizedBox(width: 8),
               if (alert != 'expired')
@@ -143,7 +144,7 @@ class _InventoryCard extends StatelessWidget {
                     onChanged();
                   },
                   icon: const Icon(Icons.volunteer_activism, size: 18),
-                  label: const Text('Donate'),
+                  label: Text(t('Donate')),
                 ),
             ]),
           ]),
@@ -159,7 +160,7 @@ class _InventoryCard extends StatelessWidget {
       builder: (_) => RecordWasteSheet(item: item),
     );
     if (saved == true) {
-      if (context.mounted) toast(context, 'Waste recorded');
+      if (context.mounted) toast(context, t('Waste recorded'));
       onChanged();
     }
   }
@@ -184,8 +185,8 @@ class _RecordWasteSheetState extends State<RecordWasteSheet> {
 
   Future<void> _save() async {
     final q = num.tryParse(_qty.text);
-    if (q == null || q <= 0) return toast(context, 'Enter a quantity greater than 0', error: true);
-    if (q > n(widget.item['quantity'])) return toast(context, 'Quantity is more than what is in stock', error: true);
+    if (q == null || q <= 0) return toast(context, t('Enter a quantity greater than 0'), error: true);
+    if (q > n(widget.item['quantity'])) return toast(context, t('Quantity is more than what is in stock'), error: true);
     setState(() => _busy = true);
     try {
       await Repo.recordWaste({
@@ -209,15 +210,15 @@ class _RecordWasteSheetState extends State<RecordWasteSheet> {
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.of(context).viewInsets.bottom),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('Record waste', style: Theme.of(context).textTheme.headlineSmall),
-        Text('${widget.item['food_item']} · #${widget.item['batch_number']} · ${fmt(n(widget.item['quantity']))} ${widget.item['unit']} in stock',
+        Text(t('Record waste'), style: Theme.of(context).textTheme.headlineSmall),
+        Text('${widget.item['food_item']} · #${widget.item['batch_number']} · ${tf('{qty} {unit} in stock', {'qty': fmt(n(widget.item['quantity'])), 'unit': widget.item['unit']})}',
             style: const TextStyle(color: W2W.onSurfaceVariant)),
         const SizedBox(height: 16),
         TextField(
           controller: _qty,
           autofocus: true,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(labelText: 'Quantity wasted', suffixText: '${widget.item['unit']}'),
+          decoration: InputDecoration(labelText: t('Quantity wasted'), suffixText: '${widget.item['unit']}'),
         ),
         const SizedBox(height: 12),
         Wrap(spacing: 6, runSpacing: 6, children: [
@@ -225,9 +226,9 @@ class _RecordWasteSheetState extends State<RecordWasteSheet> {
             ChoiceChip(label: Text(pretty(r)), selected: _reason == r, onSelected: (_) => setState(() => _reason = r)),
         ]),
         const SizedBox(height: 12),
-        TextField(controller: _notes, decoration: const InputDecoration(labelText: 'Notes (optional)')),
+        TextField(controller: _notes, decoration: InputDecoration(labelText: t('Notes (optional)'))),
         const SizedBox(height: 16),
-        FilledButton(onPressed: _busy ? null : _save, child: const Text('Save')),
+        FilledButton(onPressed: _busy ? null : _save, child: Text(t('Save'))),
       ]),
     );
   }

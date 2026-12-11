@@ -1,5 +1,6 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../l10n.dart';
 import 'package:intl/intl.dart';
 import '../../config.dart';
 import '../../data/repo.dart';
@@ -29,7 +30,7 @@ class DashboardTab extends StatelessWidget {
 
   String get _greeting {
     final h = DateTime.now().hour;
-    return h < 12 ? 'Good morning' : (h < 18 ? 'Good afternoon' : 'Good evening');
+    return h < 12 ? t('Good morning') : (h < 18 ? t('Good afternoon') : t('Good evening'));
   }
 
   @override
@@ -55,9 +56,9 @@ class DashboardTab extends StatelessWidget {
                 color: W2W.errorContainer,
                 child: ListTile(
                   leading: const Icon(Icons.warning_amber_rounded, color: W2W.error),
-                  title: const Text('Unusual waste spike', style: TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: Text('${fmt(n(spikes.first['wasted']))} kg wasted on ${fmtDate(spikes.first['waste_date'])} '
-                      '(normal limit ${fmt(n(spikes.first['threshold']))} kg). Check storage & preparation.'),
+                  title: Text(t('Unusual waste spike'), style: TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: Text(tf('{kg} kg wasted on {date} (normal limit {limit} kg). Check storage & preparation.', {
+                    'kg': fmt(n(spikes.first['wasted'])), 'date': fmtDate(spikes.first['waste_date']), 'limit': fmt(n(spikes.first['threshold']))})),
                 ),
               ),
             ],
@@ -70,27 +71,27 @@ class DashboardTab extends StatelessWidget {
               crossAxisSpacing: 12,
               childAspectRatio: 1.35,
               children: [
-                StatCard(icon: Icons.inventory_2_outlined, value: '${inStock.length}', label: 'Batches in stock'),
-                StatCard(icon: Icons.scale_outlined, value: '${fmt(qty)} kg', label: 'Available quantity', badge: 'Active'),
-                StatCard(icon: Icons.warning_amber_rounded, value: '${expiring.length}', label: 'Expiring soon',
-                    badge: expiring.isEmpty ? null : 'Urgent', color: W2W.error),
+                StatCard(icon: Icons.inventory_2_outlined, value: '${inStock.length}', label: t('Batches in stock')),
+                StatCard(icon: Icons.scale_outlined, value: '${fmt(qty)} kg', label: t('Available quantity'), badge: t('Active')),
+                StatCard(icon: Icons.warning_amber_rounded, value: '${expiring.length}', label: t('Expiring soon'),
+                    badge: expiring.isEmpty ? null : t('Urgent'), color: W2W.error),
                 StatCard(icon: Icons.eco_outlined, value: '${fmt(n(kpis['total_co2_avoided_kg']) / 1000)} t',
-                    label: 'CO₂ avoided (all)', color: W2W.tertiary),
+                    label: t('CO₂ avoided (all)'), color: W2W.tertiary),
               ],
             ),
             const SizedBox(height: 14),
             Row(children: [
-              _quick(context, Icons.inventory_2_outlined, 'Inventory', () => onNavigate(1)),
-              _quick(context, Icons.add_circle, 'Add stock', () async {
+              _quick(context, Icons.inventory_2_outlined, t('Inventory'), () => onNavigate(1)),
+              _quick(context, Icons.add_circle, t('Add stock'), () async {
                 await Navigator.push(context, MaterialPageRoute(builder: (_) => AddInventoryScreen(branch: branch)));
                 reload();
               }, filled: true),
-              _quick(context, Icons.volunteer_activism_outlined, 'Donate', () => onNavigate(2)),
-              _quick(context, Icons.insights_outlined, 'Reports', () => onNavigate(3)),
+              _quick(context, Icons.volunteer_activism_outlined, t('Donate'), () => onNavigate(2)),
+              _quick(context, Icons.insights_outlined, t('Reports'), () => onNavigate(3)),
             ]),
-            SectionTitle('Expiry alerts', trailing: TextButton(onPressed: () => onNavigate(1), child: const Text('View all'))),
+            SectionTitle(t('Expiry alerts'), trailing: TextButton(onPressed: () => onNavigate(1), child: Text(t('View all')))),
             if (expiring.isEmpty)
-              const Card(child: ListTile(leading: Icon(Icons.check_circle, color: W2W.primary), title: Text('Nothing is close to expiry 👏')))
+              Card(child: ListTile(leading: Icon(Icons.check_circle, color: W2W.primary), title: Text(t('Nothing is close to expiry 👏'))))
             else
               Card(
                 child: Column(children: [
@@ -100,17 +101,17 @@ class DashboardTab extends StatelessWidget {
                       title: Text('${i['food_item']}', style: const TextStyle(fontWeight: FontWeight.w600)),
                       subtitle: Text('${i['batch_number']} · ${fmt(n(i['quantity']))} ${i['unit']}'),
                       trailing: StatusChip(
-                        n(i['days_to_expiry']) < 0 ? 'Expired' : '${i['days_to_expiry']} days left',
+                        n(i['days_to_expiry']) < 0 ? t('Expired') : '${i['days_to_expiry']} days left',
                         color: i['expiry_alert'] == 'warning' ? W2W.tertiary : W2W.error,
                       ),
                     ),
                 ]),
               ),
-            const SectionTitle('Waste trend (this branch)'),
+            SectionTitle(t('Waste trend (this branch)')),
             _WasteTrendChart(rows: List<Json>.from(d['month'])),
-            const SectionTitle('Where does waste come from?'),
+            SectionTitle(t('Where does waste come from?')),
             _CategoryBars(rows: List<Json>.from(d['cat'])),
-            const SectionTitle('Impact'),
+            SectionTitle(t('Impact')),
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -118,12 +119,12 @@ class DashboardTab extends StatelessWidget {
                   Row(children: [
                     const Icon(Icons.recycling, color: W2W.primary),
                     const SizedBox(width: 8),
-                    Text('${fmt(n(kpis['total_rescued_kg']))} kg rescued', style: Theme.of(context).textTheme.titleLarge),
+                    Text(tf('{kg} kg rescued', {'kg': fmt(n(kpis['total_rescued_kg']))}), style: Theme.of(context).textTheme.titleLarge),
                   ]),
                   const SizedBox(height: 10),
                   _ratioBar(n(kpis['total_rescued_kg']), n(kpis['total_waste_kg'])),
                   const SizedBox(height: 8),
-                  Text('Rescued vs. wasted across all organizations · ${kpis['verified_charities']} verified charities',
+                  Text(tf('Rescued vs. wasted across all organizations · {n} verified charities', {'n': kpis['verified_charities']}),
                       style: const TextStyle(color: W2W.onSurfaceVariant, fontSize: 13)),
                 ]),
               ),
@@ -133,9 +134,9 @@ class DashboardTab extends StatelessWidget {
               color: W2W.surfaceLow,
               child: ListTile(
                 leading: const Icon(Icons.auto_awesome, color: W2W.primary),
-                title: const Text('AI models active', style: TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: Text('Waste-risk accuracy ${(classifierAccuracy * 100).toStringAsFixed(1)}% · '
-                    'Demand forecast error ${forecastMape.toStringAsFixed(1)}%'),
+                title: Text(t('AI models active'), style: TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: Text(tf('Waste-risk accuracy {a}% · Demand forecast error {e}%',
+                    {'a': (classifierAccuracy * 100).toStringAsFixed(1), 'e': forecastMape.toStringAsFixed(1)})),
               ),
             ),
           ],
@@ -153,7 +154,7 @@ class DashboardTab extends StatelessWidget {
         child: LinearProgressIndicator(value: r.toDouble(), minHeight: 12, color: W2W.primary, backgroundColor: W2W.errorContainer),
       ),
       const SizedBox(height: 4),
-      Text('${(r * 100).toStringAsFixed(0)}% of surplus diverted from the bin', style: const TextStyle(fontWeight: FontWeight.w600)),
+      Text(tf('{p}% of surplus diverted from the bin', {'p': (r * 100).toStringAsFixed(0)}), style: const TextStyle(fontWeight: FontWeight.w600)),
     ]);
   }
 
@@ -185,7 +186,7 @@ class _WasteTrendChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (rows.isEmpty) return const Card(child: ListTile(title: Text('No waste recorded yet')));
+    if (rows.isEmpty) return Card(child: ListTile(title: Text(t('No waste recorded yet'))));
     final spots = [for (var i = 0; i < rows.length; i++) FlSpot(i.toDouble(), n(rows[i]['wasted_kg']).toDouble())];
     final maxY = spots.map((s) => s.y).reduce((a, b) => a > b ? a : b) * 1.2;
     return Card(
@@ -254,7 +255,7 @@ class _CategoryBars extends StatelessWidget {
               child: Row(children: [
                 Icon(CategoryIcon.iconFor(e.key), size: 18, color: W2W.primary),
                 const SizedBox(width: 8),
-                SizedBox(width: 100, child: Text(e.key, style: const TextStyle(fontSize: 13))),
+                SizedBox(width: 100, child: Text(t(e.key), style: const TextStyle(fontSize: 13))),
                 Expanded(
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(6),

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../l10n.dart';
 import '../../data/repo.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
@@ -16,7 +17,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   bool _busy = false;
 
   Future<void> _send() async {
-    if (!_email.text.contains('@')) return toast(context, 'Enter a valid email', error: true);
+    if (!_email.text.contains('@')) return toast(context, t('Enter a valid email'), error: true);
     setState(() => _busy = true);
     try {
       await Repo.resetPassword(_email.text);
@@ -37,10 +38,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         children: [
           const Icon(Icons.lock_reset, size: 64, color: W2W.primary),
           const SizedBox(height: 16),
-          Text('Reset your password', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium),
+          Text(t('Reset your password'), textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium),
           const SizedBox(height: 8),
           Text(
-            _sent ? 'Check your inbox – we sent you a link to choose a new password.' : 'Enter the email you registered with and we will send you a reset link.',
+            _sent ? t('Check your inbox – we sent you a link to choose a new password.') : t('Enter the email you registered with and we will send you a reset link.'),
             textAlign: TextAlign.center,
             style: const TextStyle(color: W2W.onSurfaceVariant),
           ),
@@ -49,12 +50,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             TextField(
               controller: _email,
               keyboardType: TextInputType.emailAddress,
-              decoration: const InputDecoration(labelText: 'Email', prefixIcon: Icon(Icons.mail_outline)),
+              decoration: InputDecoration(labelText: t('Email'), prefixIcon: Icon(Icons.mail_outline)),
             ),
             const SizedBox(height: 20),
-            FilledButton(onPressed: _busy ? null : _send, child: const Text('Send reset link')),
+            FilledButton(onPressed: _busy ? null : _send, child: Text(t('Send reset link'))),
           ] else
-            FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Back to login')),
+            FilledButton(onPressed: () => Navigator.pop(context), child: Text(t('Back to login'))),
         ],
       ),
     );

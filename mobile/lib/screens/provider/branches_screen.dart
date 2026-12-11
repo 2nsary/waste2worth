@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../l10n.dart';
 import '../../data/repo.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
@@ -10,7 +11,7 @@ class BranchesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Organizations & branches')),
+      appBar: AppBar(title: Text(t('Organizations & branches'))),
       body: AsyncView<List<Json>>(
         load: Repo.organizations,
         builder: (context, orgs, reload) => ListView(
@@ -23,7 +24,7 @@ class BranchesScreen extends StatelessWidget {
                   shape: const Border(),
                   leading: const CircleAvatar(backgroundColor: W2W.surfaceLow, child: Icon(Icons.storefront, color: W2W.primary)),
                   title: Text('${o['name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: Text('${pretty(o['type'])} · ${o['city'] ?? ''} · Reg. ${o['registration_number'] ?? '-'}'),
+                  subtitle: Text('${pretty(o['type'])} · ${o['city'] ?? ''} · ${tf('Reg. {n}', {'n': o['registration_number'] ?? '-'})}'),
                   children: [
                     for (final b in List<Json>.from(o['branch'] ?? []))
                       ListTile(
@@ -54,9 +55,9 @@ class BranchesScreen extends StatelessWidget {
           const SizedBox(height: 12),
           _row(Icons.store, '${(b['organization'] as Map)['name']}'),
           _row(Icons.place, '${b['street'] ?? ''}, ${b['city'] ?? ''}, ${b['governorate'] ?? ''}'),
-          _row(Icons.schedule, 'Opening hours: ${b['opening_hours'] ?? '-'}'),
+          _row(Icons.schedule, tf('Opening hours: {h}', {'h': b['opening_hours'] ?? '-'})),
           _row(Icons.my_location, '${b['latitude']}, ${b['longitude']}'),
-          _row(Icons.info_outline, 'Status: ${pretty(b['status'])}'),
+          _row(Icons.info_outline, tf('Status: {s}', {'s': pretty(b['status'])})),
         ]),
       ),
     );

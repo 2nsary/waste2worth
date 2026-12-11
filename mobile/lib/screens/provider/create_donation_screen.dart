@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../l10n.dart';
 import '../../data/repo.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
@@ -17,7 +18,7 @@ class CreateDonationScreen extends StatefulWidget {
 class _CreateDonationScreenState extends State<CreateDonationScreen> {
   List<Json> _inventory = [];
   final Map<int, TextEditingController> _selected = {};
-  final _notes = TextEditingController(text: 'Surplus food in good condition');
+  final _notes = TextEditingController(text: t('Surplus food in good condition'));
   int _hours = 6;
   bool _busy = false;
   bool _loading = true;
@@ -36,13 +37,13 @@ class _CreateDonationScreenState extends State<CreateDonationScreen> {
   }
 
   Future<void> _save() async {
-    if (_selected.isEmpty) return toast(context, 'Choose at least one item', error: true);
+    if (_selected.isEmpty) return toast(context, t('Choose at least one item'), error: true);
     final items = <Json>[];
     for (final e in _selected.entries) {
       final inv = _inventory.firstWhere((i) => i['inventory_id'] == e.key);
       final q = num.tryParse(e.value.text) ?? 0;
       if (q <= 0 || q > n(inv['quantity'])) {
-        return toast(context, 'Check the quantity of ${inv['food_item']} (max ${fmt(n(inv['quantity']))})', error: true);
+        return toast(context, tf('Check the quantity of {item} (max {max})', {'item': inv['food_item'], 'max': fmt(n(inv['quantity']))}), error: true);
       }
       items.add({'inventory_id': e.key, 'quantity': q, 'unit': inv['unit']});
     }
@@ -67,14 +68,14 @@ class _CreateDonationScreenState extends State<CreateDonationScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Create donation')),
+      appBar: AppBar(title: Text(t('Create donation'))),
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: FilledButton.icon(
             onPressed: _busy ? null : _save,
             icon: const Icon(Icons.auto_awesome),
-            label: Text('Find charities (${_selected.length} items)'),
+            label: Text(tf('Find charities ({n} items)', {'n': _selected.length})),
           ),
         ),
       ),
@@ -83,15 +84,15 @@ class _CreateDonationScreenState extends State<CreateDonationScreen> {
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                const Text('Pickup window', style: TextStyle(fontWeight: FontWeight.w700)),
+                Text(t('Pickup window'), style: TextStyle(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 8),
                 Wrap(spacing: 8, children: [
                   for (final h in [2, 4, 6, 12, 24])
                     ChoiceChip(label: Text('$h h'), selected: _hours == h, onSelected: (_) => setState(() => _hours = h)),
                 ]),
                 const SizedBox(height: 14),
-                TextField(controller: _notes, decoration: const InputDecoration(labelText: 'Notes for the charity')),
-                const SectionTitle('Choose surplus items'),
+                TextField(controller: _notes, decoration: InputDecoration(labelText: t('Notes for the charity'))),
+                SectionTitle(t('Choose surplus items')),
                 for (final i in _inventory)
                   Card(
                     margin: const EdgeInsets.only(bottom: 8),
@@ -107,7 +108,7 @@ class _CreateDonationScreenState extends State<CreateDonationScreen> {
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Text('${i['food_item']}', style: const TextStyle(fontWeight: FontWeight.w600)),
-                            Text('${fmt(n(i['quantity']))} ${i['unit']} · expires ${fmtDate(i['expiry_date'])}',
+                            Text('${fmt(n(i['quantity']))} ${i['unit']} · ${tf('expires {date}', {'date': fmtDate(i['expiry_date'])})}',
                                 style: const TextStyle(fontSize: 12, color: W2W.onSurfaceVariant)),
                           ]),
                         ),

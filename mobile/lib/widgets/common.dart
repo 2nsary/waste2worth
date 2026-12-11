@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../l10n.dart';
 import 'package:intl/intl.dart';
 import '../theme.dart';
 
@@ -16,7 +17,7 @@ String fmtDateTime(dynamic v) {
   return d == null ? '$v' : DateFormat('d MMM, HH:mm').format(d.toLocal());
 }
 
-String pretty(String? s) => s == null || s.isEmpty ? '-' : (s[0].toUpperCase() + s.substring(1)).replaceAll('_', ' ');
+String pretty(String? s) => s == null || s.isEmpty ? '-' : t((s[0].toUpperCase() + s.substring(1)).replaceAll('_', ' '));
 
 void toast(BuildContext context, String msg, {bool error = false}) {
   ScaffoldMessenger.of(context)
@@ -65,9 +66,9 @@ class AsyncViewState<T> extends State<AsyncView<T>> {
         if (snap.hasError) {
           return EmptyState(
             icon: Icons.cloud_off,
-            title: 'Could not load data',
+            title: t('Could not load data'),
             message: errorText(snap.error!),
-            action: TextButton(onPressed: reload, child: const Text('Try again')),
+            action: TextButton(onPressed: reload, child: Text(t('Try again'))),
           );
         }
         return RefreshIndicator(onRefresh: reload, child: widget.builder(context, snap.data as T, reload));
@@ -216,12 +217,12 @@ class BranchPicker extends StatelessWidget {
       child: DropdownButton<int>(
         value: selected,
         isExpanded: true,
-        icon: const Icon(Icons.expand_more),
+        icon: Icon(Icons.expand_more),
         items: [
           for (final b in branches)
             DropdownMenuItem(
               value: b['branch_id'] as int,
-              child: Text(b['name'] as String, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
+              child: Text(b['name'] as String, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w600)),
             ),
         ],
         onChanged: (v) => v == null ? null : onChanged(v),
@@ -230,18 +231,18 @@ class BranchPicker extends StatelessWidget {
   }
 }
 
-Future<bool> confirm(BuildContext context, String title, String message, {String ok = 'Confirm'}) async {
+Future<bool> confirm(BuildContext context, String title, String message, {String? ok}) async {
   final r = await showDialog<bool>(
     context: context,
     builder: (c) => AlertDialog(
       title: Text(title),
       content: Text(message),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t('Cancel'))),
         FilledButton(
           style: FilledButton.styleFrom(minimumSize: const Size(90, 44)),
           onPressed: () => Navigator.pop(c, true),
-          child: Text(ok),
+          child: Text(ok ?? t('Confirm')),
         ),
       ],
     ),

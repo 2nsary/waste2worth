@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../l10n.dart';
 import '../../data/repo.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
@@ -28,10 +29,10 @@ class _StaffScreenState extends State<StaffScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Staff management')),
+      appBar: AppBar(title: Text(t('Staff management'))),
       floatingActionButton: _branch == null
           ? null
-          : FloatingActionButton.extended(onPressed: () => _edit(null), icon: const Icon(Icons.person_add), label: const Text('Add staff')),
+          : FloatingActionButton.extended(onPressed: () => _edit(null), icon: const Icon(Icons.person_add), label: Text(t('Add staff'))),
       body: _branch == null
           ? const Center(child: CircularProgressIndicator())
           : Column(children: [
@@ -57,7 +58,7 @@ class _StaffScreenState extends State<StaffScreen> {
                                 backgroundColor: W2W.surfaceLow,
                                 child: Text('${s['full_name']}'.substring(0, 1), style: const TextStyle(color: W2W.primary))),
                             title: Text('${s['full_name']}', style: const TextStyle(fontWeight: FontWeight.w600)),
-                            subtitle: Text('${s['job_title']} · since ${fmtDate(s['hire_date'])}'),
+                            subtitle: Text('${s['job_title']} · ${tf('since {date}', {'date': fmtDate(s['hire_date'])})}'),
                             trailing: StatusChip.forStatus(s['employment_status']),
                             onTap: () => _edit(s),
                           ),
@@ -79,33 +80,33 @@ class _StaffScreenState extends State<StaffScreen> {
       context: context,
       builder: (c) => StatefulBuilder(
         builder: (c, set) => AlertDialog(
-          title: Text(s == null ? 'Add staff' : 'Edit staff'),
+          title: Text(s == null ? t('Add staff') : t('Edit staff')),
           content: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              TextField(controller: name, decoration: const InputDecoration(labelText: 'Full name')),
+              TextField(controller: name, decoration: InputDecoration(labelText: t('Full name'))),
               const SizedBox(height: 10),
-              TextField(controller: title, decoration: const InputDecoration(labelText: 'Job title')),
+              TextField(controller: title, decoration: InputDecoration(labelText: t('Job title'))),
               const SizedBox(height: 10),
-              TextField(controller: salary, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Salary (EGP)')),
+              TextField(controller: salary, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('Salary (EGP)'))),
               const SizedBox(height: 10),
               DropdownButtonFormField<String>(
                 initialValue: status,
-                decoration: const InputDecoration(labelText: 'Status'),
+                decoration: InputDecoration(labelText: t('Status')),
                 items: [for (final v in ['active', 'on_leave', 'terminated']) DropdownMenuItem(value: v, child: Text(pretty(v)))],
                 onChanged: (v) => set(() => status = v!),
               ),
             ]),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-            FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(90, 44)), onPressed: () => Navigator.pop(c, true), child: const Text('Save')),
+            TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t('Cancel'))),
+            FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(90, 44)), onPressed: () => Navigator.pop(c, true), child: Text(t('Save'))),
           ],
         ),
       ),
     );
     if (ok != true) return;
     if (name.text.trim().isEmpty || title.text.trim().isEmpty) {
-      if (mounted) toast(context, 'Name and job title are required', error: true);
+      if (mounted) toast(context, t('Name and job title are required'), error: true);
       return;
     }
     final data = {
@@ -121,7 +122,7 @@ class _StaffScreenState extends State<StaffScreen> {
         await Repo.updateStaff(s['staff_id'] as int, data);
       }
       _key.currentState?.reload();
-      if (mounted) toast(context, 'Saved');
+      if (mounted) toast(context, t('Saved'));
     } catch (e) {
       if (mounted) toast(context, errorText(e), error: true);
     }

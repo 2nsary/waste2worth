@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../l10n.dart';
 import '../../data/repo.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
@@ -23,32 +24,32 @@ class DonationMatchingScreen extends StatelessWidget {
         .whereType<String>()
         .toSet();
     return Scaffold(
-      appBar: AppBar(title: const Text('Donation matching')),
+      appBar: AppBar(title: Text(t('Donation matching'))),
       body: AsyncView<List<Json>>(
         load: _load,
         builder: (context, matches, reload) => ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            const Row(children: [
+            Row(children: [
               Icon(Icons.auto_awesome, color: W2W.primary, size: 18),
-              Text(' ACTIVE MATCHMAKING', style: TextStyle(color: W2W.primary, fontWeight: FontWeight.w700, letterSpacing: .5)),
+              Text(' ${t('ACTIVE MATCHMAKING')}', style: TextStyle(color: W2W.primary, fontWeight: FontWeight.w700, letterSpacing: .5)),
             ]),
-            const Text('The most suitable charities for this surplus batch', style: TextStyle(color: W2W.onSurfaceVariant)),
+            Text(t('The most suitable charities for this surplus batch'), style: TextStyle(color: W2W.onSurfaceVariant)),
             const SizedBox(height: 12),
             Card(
               color: W2W.surfaceLow,
               child: Padding(
                 padding: const EdgeInsets.all(14),
                 child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-                  _info('Batch', '#DON-${donation['donation_id']}'),
-                  _info('Category', cats.join(', ')),
-                  _info('Quantity', '${fmt(_qty)} kg'),
+                  _info(t('Batch'), '#DON-${donation['donation_id']}'),
+                  _info(t('Category'), cats.map(t).join('، ')),
+                  _info(t('Quantity'), '${fmt(_qty)} kg'),
                 ]),
               ),
             ),
-            SectionTitle('Top recommended (${matches.length})',
+            SectionTitle(tf('Top recommended ({n})', {'n': matches.length}),
                 trailing: const Text('score = need 40 · distance 35 · capacity 25', style: TextStyle(fontSize: 11, color: W2W.onSurfaceVariant))),
-            if (matches.isEmpty) const Text('No verified charities with a location yet.'),
+            if (matches.isEmpty) Text(t('No verified charities with a location yet.')),
             for (final (i, m) in matches.indexed) _MatchCard(m: m, rank: i + 1, donation: donation, qty: _qty, cats: cats),
           ],
         ),
@@ -89,23 +90,25 @@ class _MatchCard extends StatelessWidget {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('${m['charity']}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-                  Text('${p['city'] ?? ''} · ${fmt(n(m['distance_km']))} km away', style: const TextStyle(color: W2W.onSurfaceVariant, fontSize: 13)),
+                  Text('${p['city'] ?? ''} · ${tf('{km} km away', {'km': fmt(n(m['distance_km']))})}', style: const TextStyle(color: W2W.onSurfaceVariant, fontSize: 13)),
                 ]),
               ),
-              StatusChip('${score.toStringAsFixed(0)}% match', color: score >= 70 ? W2W.primary : W2W.tertiary),
+              StatusChip(tf('{n}% match', {'n': score.toStringAsFixed(0)}), color: score >= 70 ? W2W.primary : W2W.tertiary),
             ]),
             const SizedBox(height: 10),
             Wrap(spacing: 6, runSpacing: 6, children: [
-              for (final c in needs) StatusChip(c, color: overlap.contains(c) ? W2W.primary : W2W.onSurfaceVariant),
-              StatusChip('${p['beneficiary_capacity'] ?? 0} beneficiaries', color: W2W.tertiary),
+              for (final c in needs) StatusChip(t(c), color: overlap.contains(c) ? W2W.primary : W2W.onSurfaceVariant),
+              StatusChip(tf('{n} beneficiaries', {'n': p['beneficiary_capacity'] ?? 0}), color: W2W.tertiary),
             ]),
             const SizedBox(height: 10),
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(color: W2W.surfaceLow, borderRadius: BorderRadius.circular(10)),
               child: Text(
-                'Why this match: ${overlap.isEmpty ? 'close by and has capacity' : 'needs ${overlap.join(', ')}'}; '
-                '${fmt(n(m['distance_km']))} km from the branch.',
+                tf('Why this match: {reason}; {km} km from the branch.', {
+                  'reason': overlap.isEmpty ? t('close by and has capacity') : tf('needs {cats}', {'cats': overlap.map(t).join('، ')}),
+                  'km': fmt(n(m['distance_km'])),
+                }),
                 style: const TextStyle(fontSize: 13),
               ),
             ),
@@ -115,13 +118,13 @@ class _MatchCard extends StatelessWidget {
               child: FilledButton.icon(
                 style: FilledButton.styleFrom(minimumSize: const Size(0, 42)),
                 onPressed: () async {
-                  final ok = await confirm(context, 'Offer to ${m['charity']}?',
-                      '${fmt(qty)} kg will be offered. The charity confirms and a driver is assigned.', ok: 'Offer');
+                  final ok = await confirm(context, tf('Offer to {name}?', {'name': m['charity']}),
+                      tf('{qty} kg will be offered. The charity confirms and a driver is assigned.', {'qty': fmt(qty)}), ok: t('Offer'));
                   if (!ok) return;
                   try {
                     await Repo.allocate(donationId: donation['donation_id'] as int, charityId: m['charity_id'] as int, quantity: qty, score: score);
                     if (context.mounted) {
-                      toast(context, 'Donation offered to ${m['charity']}');
+                      toast(context, tf('Donation offered to {name}', {'name': m['charity']}));
                       Navigator.pop(context);
                     }
                   } catch (e) {
@@ -129,7 +132,7 @@ class _MatchCard extends StatelessWidget {
                   }
                 },
                 icon: const Icon(Icons.arrow_forward, size: 18),
-                label: const Text('Select charity'),
+                label: Text(t('Select charity')),
               ),
             ),
           ]),

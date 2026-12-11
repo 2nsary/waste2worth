@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../l10n.dart';
 import '../../data/repo.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
@@ -41,7 +42,7 @@ class _AddInventoryScreenState extends State<AddInventoryScreen> {
 
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
-    if (_expiry.isBefore(_received)) return toast(context, 'Expiry date cannot be before the received date', error: true);
+    if (_expiry.isBefore(_received)) return toast(context, t('Expiry date cannot be before the received date'), error: true);
     setState(() => _busy = true);
     try {
       await Repo.addInventory({
@@ -55,7 +56,7 @@ class _AddInventoryScreenState extends State<AddInventoryScreen> {
         'expiry_date': _expiry.toIso8601String().substring(0, 10),
       });
       if (mounted) {
-        toast(context, 'Stock added');
+        toast(context, t('Stock added'));
         Navigator.pop(context, true);
       }
     } catch (e) {
@@ -68,7 +69,7 @@ class _AddInventoryScreenState extends State<AddInventoryScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Add inventory')),
+      appBar: AppBar(title: Text(t('Add inventory'))),
       body: Form(
         key: _form,
         child: ListView(
@@ -79,19 +80,19 @@ class _AddInventoryScreenState extends State<AddInventoryScreen> {
             DropdownButtonFormField<Json>(
               initialValue: _item,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Food item', prefixIcon: Icon(Icons.fastfood_outlined)),
+              decoration: InputDecoration(labelText: t('Food item'), prefixIcon: Icon(Icons.fastfood_outlined)),
               items: [
                 for (final i in _items)
                   DropdownMenuItem(value: i, child: Text('${i['name']}  ·  ${(i['food_category'] as Map)['name']}')),
               ],
               onChanged: (v) => setState(() => _item = v),
-              validator: (v) => v == null ? 'Choose an item' : null,
+              validator: (v) => v == null ? t('Choose an item') : null,
             ),
             const SizedBox(height: 14),
             TextFormField(
               controller: _batch,
-              decoration: const InputDecoration(labelText: 'Batch number', prefixIcon: Icon(Icons.qr_code)),
-              validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
+              decoration: InputDecoration(labelText: t('Batch number'), prefixIcon: Icon(Icons.qr_code)),
+              validator: (v) => (v == null || v.trim().isEmpty) ? t('Required') : null,
             ),
             const SizedBox(height: 14),
             Row(children: [
@@ -99,8 +100,8 @@ class _AddInventoryScreenState extends State<AddInventoryScreen> {
                 child: TextFormField(
                   controller: _qty,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: InputDecoration(labelText: 'Quantity', suffixText: _item?['unit'] ?? ''),
-                  validator: (v) => (num.tryParse(v ?? '') ?? 0) > 0 ? null : 'Must be > 0',
+                  decoration: InputDecoration(labelText: t('Quantity'), suffixText: _item?['unit'] ?? ''),
+                  validator: (v) => (num.tryParse(v ?? '') ?? 0) > 0 ? null : t('Must be > 0'),
                 ),
               ),
               const SizedBox(width: 12),
@@ -108,19 +109,19 @@ class _AddInventoryScreenState extends State<AddInventoryScreen> {
                 child: TextFormField(
                   controller: _price,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(labelText: 'Unit price', suffixText: 'EGP'),
-                  validator: (v) => (v == null || v.isEmpty || (num.tryParse(v) ?? -1) >= 0) ? null : 'Invalid',
+                  decoration: InputDecoration(labelText: t('Unit price'), suffixText: t('EGP')),
+                  validator: (v) => (v == null || v.isEmpty || (num.tryParse(v) ?? -1) >= 0) ? null : t('Invalid'),
                 ),
               ),
             ]),
             const SizedBox(height: 14),
             Row(children: [
-              Expanded(child: _dateTile('Received', _received, () => _pick(false))),
+              Expanded(child: _dateTile(t('Received'), _received, () => _pick(false))),
               const SizedBox(width: 12),
-              Expanded(child: _dateTile('Expiry', _expiry, () => _pick(true))),
+              Expanded(child: _dateTile(t('Expiry'), _expiry, () => _pick(true))),
             ]),
             const SizedBox(height: 28),
-            FilledButton(onPressed: _busy ? null : _save, child: const Text('Save batch')),
+            FilledButton(onPressed: _busy ? null : _save, child: Text(t('Save batch'))),
           ],
         ),
       ),

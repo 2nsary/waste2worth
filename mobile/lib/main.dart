@@ -1,6 +1,9 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
+import 'l10n.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
+import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
 
 import 'config.dart';
 import 'data/repo.dart';
@@ -13,6 +16,7 @@ import 'screens/driver/driver_shell.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await loadLanguage();
   await Supabase.initialize(url: supabaseUrl, publishableKey: supabaseKey);
   runApp(const Waste2WorthApp());
 }
@@ -22,11 +26,21 @@ class Waste2WorthApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Waste2Worth',
-      debugShowCheckedModeBanner: false,
-      theme: buildTheme(),
-      home: const AuthGate(),
+    return ValueListenableBuilder<String>(
+      valueListenable: appLang,
+      builder: (context, lang, _) => MaterialApp(
+        title: 'Waste2Worth',
+        debugShowCheckedModeBanner: false,
+        theme: buildTheme(arabic: lang == 'ar'),
+        locale: Locale(lang),
+        supportedLocales: const [Locale('en'), Locale('ar')],
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        home: const AuthGate(),
+      ),
     );
   }
 }

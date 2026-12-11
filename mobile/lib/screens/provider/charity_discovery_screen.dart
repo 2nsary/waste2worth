@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../l10n.dart';
 import '../../data/repo.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
@@ -17,7 +18,7 @@ class _CharityDiscoveryScreenState extends State<CharityDiscoveryScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Charity directory')),
+      appBar: AppBar(title: Text(t('Charity directory'))),
       body: AsyncView<List<Json>>(
         load: Repo.charities,
         builder: (context, rows, reload) {
@@ -26,7 +27,7 @@ class _CharityDiscoveryScreenState extends State<CharityDiscoveryScreen> {
             padding: const EdgeInsets.all(16),
             children: [
               TextField(
-                decoration: const InputDecoration(hintText: 'Search by name, city or food type', prefixIcon: Icon(Icons.search), isDense: true),
+                decoration: InputDecoration(hintText: t('Search by name, city or food type'), prefixIcon: Icon(Icons.search), isDense: true),
                 onChanged: (v) => setState(() => _q = v),
               ),
               const SizedBox(height: 12),
@@ -36,8 +37,7 @@ class _CharityDiscoveryScreenState extends State<CharityDiscoveryScreen> {
                   child: ListTile(
                     leading: const CircleAvatar(backgroundColor: W2W.surfaceLow, child: Icon(Icons.volunteer_activism, color: W2W.primary)),
                     title: Text('${c['name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Text('${c['city'] ?? ''} · ${c['beneficiary_capacity'] ?? 0} beneficiaries\n'
-                        'Needs: ${(c['needed_categories'] ?? []).join(', ')}'),
+                    subtitle: Text('${c['city'] ?? ''} · ${tf('{n} beneficiaries\nNeeds: {needs}', {'n': c['beneficiary_capacity'] ?? 0, 'needs': (c['needed_categories'] ?? []).map((x) => t('$x')).join('، ')})}'),
                     isThreeLine: true,
                     trailing: Icon(c['verification_status'] == 'verified' ? Icons.verified : Icons.hourglass_top,
                         color: c['verification_status'] == 'verified' ? W2W.primary : W2W.tertiary),
@@ -61,12 +61,12 @@ class _CharityDiscoveryScreenState extends State<CharityDiscoveryScreen> {
               StatusChip.forStatus(c['verification_status']),
             ]),
             const SizedBox(height: 12),
-            Text('Registration: ${c['registration_number'] ?? '-'}'),
-            Text('Contact: ${c['contact_email'] ?? '-'}'),
-            Text('Address: ${c['street'] ?? ''}, ${c['city'] ?? ''}'),
-            Text('Capacity: ${c['beneficiary_capacity'] ?? 0} beneficiaries'),
+            Text(tf('Registration: {n}', {'n': c['registration_number'] ?? '-'})),
+            Text(tf('Contact: {n}', {'n': c['contact_email'] ?? '-'})),
+            Text(tf('Address: {n}', {'n': '${c['street'] ?? ''}, ${c['city'] ?? ''}'})),
+            Text(tf('Capacity: {n} beneficiaries', {'n': c['beneficiary_capacity'] ?? 0})),
             const SizedBox(height: 10),
-            Wrap(spacing: 6, children: [for (final n in (c['needed_categories'] ?? [])) StatusChip('$n')]),
+            Wrap(spacing: 6, children: [for (final n in (c['needed_categories'] ?? [])) StatusChip(t('$n'))]),
           ]),
         ),
       );

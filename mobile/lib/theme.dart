@@ -18,7 +18,7 @@ class W2W {
   static const warning = Color(0xFFF9A825);
 }
 
-ThemeData buildTheme() {
+ThemeData buildTheme({bool arabic = false}) {
   final scheme = ColorScheme.fromSeed(
     seedColor: W2W.primary,
     primary: W2W.primary,
@@ -27,12 +27,15 @@ ThemeData buildTheme() {
     error: W2W.error,
     surface: W2W.surface,
   );
-  final body = GoogleFonts.plusJakartaSansTextTheme();
+  final body = arabic ? GoogleFonts.cairoTextTheme() : GoogleFonts.plusJakartaSansTextTheme();
+  TextStyle head({double? fontSize, FontWeight? fontWeight, Color? color}) => arabic
+      ? GoogleFonts.cairo(fontSize: fontSize, fontWeight: FontWeight.w700, color: color)
+      : GoogleFonts.epilogue(fontSize: fontSize, fontWeight: fontWeight, color: color);
   final text = body.copyWith(
-    headlineLarge: GoogleFonts.epilogue(fontSize: 28, fontWeight: FontWeight.w700, color: W2W.onSurface),
-    headlineMedium: GoogleFonts.epilogue(fontSize: 24, fontWeight: FontWeight.w600, color: W2W.onSurface),
-    headlineSmall: GoogleFonts.epilogue(fontSize: 20, fontWeight: FontWeight.w600, color: W2W.onSurface),
-    titleLarge: GoogleFonts.epilogue(fontSize: 18, fontWeight: FontWeight.w600, color: W2W.onSurface),
+    headlineLarge: head(fontSize: 28, fontWeight: FontWeight.w700, color: W2W.onSurface),
+    headlineMedium: head(fontSize: 24, fontWeight: FontWeight.w600, color: W2W.onSurface),
+    headlineSmall: head(fontSize: 20, fontWeight: FontWeight.w600, color: W2W.onSurface),
+    titleLarge: head(fontSize: 18, fontWeight: FontWeight.w600, color: W2W.onSurface),
   );
   return ThemeData(
     useMaterial3: true,
@@ -44,7 +47,7 @@ ThemeData buildTheme() {
       foregroundColor: W2W.onSurface,
       elevation: 0,
       centerTitle: false,
-      titleTextStyle: GoogleFonts.epilogue(fontSize: 20, fontWeight: FontWeight.w600, color: W2W.onSurface),
+      titleTextStyle: head(fontSize: 20, fontWeight: FontWeight.w600, color: W2W.onSurface),
     ),
     cardTheme: CardThemeData(
       color: Colors.white,
@@ -66,13 +69,13 @@ ThemeData buildTheme() {
       style: FilledButton.styleFrom(
         minimumSize: const Size.fromHeight(52),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: GoogleFonts.plusJakartaSans(fontSize: 16, fontWeight: FontWeight.w600),
+        textStyle: (arabic ? GoogleFonts.cairo : GoogleFonts.plusJakartaSans)(fontSize: 16, fontWeight: FontWeight.w600),
       ),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: Colors.white,
       indicatorColor: W2W.secondaryContainer,
-      labelTextStyle: WidgetStatePropertyAll(GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.w600)),
+      labelTextStyle: WidgetStatePropertyAll((arabic ? GoogleFonts.cairo : GoogleFonts.plusJakartaSans)(fontSize: 12, fontWeight: FontWeight.w600)),
     ),
     chipTheme: const ChipThemeData(side: BorderSide.none),
   );

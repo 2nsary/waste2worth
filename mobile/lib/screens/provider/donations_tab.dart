@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../l10n.dart';
 import '../../data/repo.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
@@ -27,7 +28,7 @@ class _DonationsTabState extends State<DonationsTab> {
           _key.currentState?.reload();
         },
         icon: const Icon(Icons.add),
-        label: const Text('New donation'),
+        label: Text(t('New donation')),
       ),
       body: AsyncView<List<Json>>(
         key: _key,
@@ -40,25 +41,25 @@ class _DonationsTabState extends State<DonationsTab> {
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
             children: [
-              Text('Donations', style: Theme.of(context).textTheme.headlineMedium),
+              Text(t('Donations'), style: Theme.of(context).textTheme.headlineMedium),
               const SizedBox(height: 12),
               Row(children: [
-                Expanded(child: StatCard(icon: Icons.volunteer_activism, value: '${delivered.length}', label: 'Delivered')),
+                Expanded(child: StatCard(icon: Icons.volunteer_activism, value: '${delivered.length}', label: t('Delivered'))),
                 const SizedBox(width: 12),
-                Expanded(child: StatCard(icon: Icons.scale, value: '${fmt(kg)} kg', label: 'Food rescued', color: W2W.tertiary)),
+                Expanded(child: StatCard(icon: Icons.scale, value: '${fmt(kg)} kg', label: t('Food rescued'), color: W2W.tertiary)),
               ]),
               const SizedBox(height: 14),
               SegmentedButton<String>(
-                segments: const [
-                  ButtonSegment(value: 'active', label: Text('Active'), icon: Icon(Icons.schedule)),
-                  ButtonSegment(value: 'history', label: Text('History'), icon: Icon(Icons.history)),
+                segments: [
+                  ButtonSegment(value: 'active', label: Text(t('Active')), icon: Icon(Icons.schedule)),
+                  ButtonSegment(value: 'history', label: Text(t('History')), icon: Icon(Icons.history)),
                 ],
                 selected: {_filter},
                 onSelectionChanged: (s) => setState(() => _filter = s.first),
               ),
               const SizedBox(height: 12),
               if (list.isEmpty)
-                const Padding(padding: EdgeInsets.all(32), child: Center(child: Text('No donations here yet')))
+                Padding(padding: EdgeInsets.all(32), child: Center(child: Text(t('No donations here yet'))))
               else
                 for (final d in list) _DonationCard(d: d, onChanged: reload),
             ],
@@ -109,7 +110,7 @@ class _DonationCard extends StatelessWidget {
                 const Icon(Icons.scale, size: 16, color: W2W.onSurfaceVariant),
                 Text(' ${fmt(qty)} kg   '),
                 const Icon(Icons.schedule, size: 16, color: W2W.onSurfaceVariant),
-                Text(' Pickup by ${fmtDateTime(d['pickup_deadline'])}', style: const TextStyle(fontSize: 13)),
+                Text(' ${tf('Pickup by {date}', {'date': fmtDateTime(d['pickup_deadline'])})}', style: const TextStyle(fontSize: 13)),
               ]),
               if (charity != null) ...[
                 const SizedBox(height: 6),
@@ -122,9 +123,9 @@ class _DonationCard extends StatelessWidget {
               ],
               if (d['status'] == 'available') ...[
                 const SizedBox(height: 10),
-                const Row(children: [
+                Row(children: [
                   Icon(Icons.auto_awesome, size: 16, color: W2W.primary),
-                  Text(' Tap to find the best charity', style: TextStyle(color: W2W.primary, fontWeight: FontWeight.w600)),
+                  Text(' ${t('Tap to find the best charity')}', style: TextStyle(color: W2W.primary, fontWeight: FontWeight.w600)),
                 ]),
               ],
             ]),
