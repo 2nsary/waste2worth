@@ -4,6 +4,7 @@ import '../../data/repo.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
 import '../common/notifications_screen.dart';
+import '../common/chef_screen.dart';
 
 /// Charity home: donation offers to accept / reject, received history, charity profile.
 class CharityShell extends StatefulWidget {
@@ -56,6 +57,11 @@ class _CharityShellState extends State<CharityShell> {
       appBar: AppBar(
         title: Row(children: [Image.asset('assets/logo_mark.png', height: 32), const SizedBox(width: 8), Expanded(child: Text('${_charity!['name']}', overflow: TextOverflow.ellipsis))]),
         actions: [
+          IconButton(
+            tooltip: t('Ask the chef'),
+            icon: const Icon(Icons.soup_kitchen_outlined),
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChefScreen())),
+          ),
           IconButton(
             icon: const Icon(Icons.notifications_outlined),
             onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen())),

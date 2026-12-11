@@ -7,6 +7,7 @@ import '../../data/repo.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
 import 'add_inventory_screen.dart';
+import '../common/chef_screen.dart';
 
 /// Internal dashboard: insights for the user inside the app (Phase 3 whiteboard).
 class DashboardTab extends StatelessWidget {
@@ -88,6 +89,7 @@ class DashboardTab extends StatelessWidget {
               }, filled: true),
               _quick(context, Icons.volunteer_activism_outlined, t('Donate'), () => onNavigate(2)),
               _quick(context, Icons.insights_outlined, t('Reports'), () => onNavigate(3)),
+              _quick(context, Icons.soup_kitchen_outlined, t('Ask the chef'), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChefScreen(canUseInventory: true)))),
             ]),
             SectionTitle(t('Expiry alerts'), trailing: TextButton(onPressed: () => onNavigate(1), child: Text(t('View all')))),
             if (expiring.isEmpty)

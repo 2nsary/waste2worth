@@ -211,6 +211,23 @@ class Repo {
   static Future<List<Json>> safetyChecks(int deliveryId) =>
       db.from('food_safety_check').select().eq('delivery_id', deliveryId).order('check_time');
 
+  // ---------------- "Ask the Chef" recipes ----------------
+  static Future<List<Json>> suggestRecipes(List<String> have, {int limit = 6, int? maxMinutes}) => db
+      .rpc('suggest_recipes', params: {'p_have': have, 'p_limit': limit, 'p_max_minutes': maxMinutes})
+      .then((v) => List<Json>.from(v as List));
+
+  static Future<Json?> recipe(int id) => db.from('recipe').select().eq('recipe_id', id).maybeSingle();
+
+  static Future<List<String>> expiringItemNames() async {
+    final rows = await db
+        .from('v_inventory_status')
+        .select('food_item')
+        .inFilter('expiry_alert', ['critical', 'warning'])
+        .gt('quantity', 0)
+        .limit(60);
+    return rows.map((r) => r['food_item'] as String).toSet().toList();
+  }
+
   // ---------------- notifications / profile ----------------
   static Future<List<Json>> notifications() =>
       db.from('notification').select().eq('user_id', uid!).order('created_at', ascending: false).limit(50);

@@ -168,6 +168,21 @@ const Map<String, String> _ar = {
   'An admin must verify your charity before it appears in donation matching.': 'لازم الأدمن يوثّق الجمعية الأول عشان تظهر في الترشيحات.',
   'What food do you need?': 'محتاجين أكل إيه؟', 'Beneficiaries served': 'عدد المستفيدين', 'Street': 'الشارع', 'City': 'المدينة',
   'Profile saved': 'البيانات اتحفظت',
+  // ---------- chef chatbot ----------
+  'Ask the Chef': 'اسأل الشيف', 'Recipes from what you have': 'أكلات من الحاجات اللي عندك',
+  "Hi! I'm your Waste2Worth chef 👩‍🍳 Tell me what food you have and I'll suggest what you can cook with it, so nothing goes to waste.":
+      'أهلاً! أنا شيف Waste2Worth 👩‍🍳 قولّي عندك أكل إيه وأنا أقولك تعمل بيه إيه، عشان مفيش حاجة تترمي.',
+  "I didn't recognise any ingredients 🤔 Try something like: eggs, tomatoes and cheese.": 'مفهمتش عندك إيه 🤔 جرّب تكتب مثلاً: بيض وطماطم وجبنة.',
+  "I couldn't find a recipe with {items} 😅 Add one or two more ingredients.": 'ملقيتش أكلة بـ {items} 😅 زوّد حاجة أو اتنين كمان.',
+  'Here is what you can cook with {items}:': 'دي أكلات تقدر تعملها بـ {items}:',
+  'Use what is expiring soon: {items}': 'عايز أستخدم الحاجات اللي صلاحيتها قربت تخلص: {items}',
+  'Use what is expiring': 'استخدم اللي قرب يخلص', 'Quick (≤ 30 min)': 'سريع (≤ 30 دقيقة)',
+  'Eggs, tomatoes, cheese': 'بيض، طماطم، جبنة', 'Chicken, rice, onion': 'فراخ، رز، بصل', 'Bananas, milk': 'موز، لبن',
+  'e.g. I have eggs, potatoes and onion': 'مثلاً: عندي بيض وبطاطس وبصل', 'The chef is thinking…': 'الشيف بيفكر…',
+  'min': 'دقيقة', '{n}% you have': 'عندك {n}%', 'You have everything you need ✅': 'عندك كل الحاجات ✅',
+  'You still need: {items}': 'ناقصك: {items}', 'Recipe': 'الوصفة', 'Recipe not found': 'الوصفة مش موجودة',
+  'Ingredients': 'المكونات', 'Steps': 'الخطوات', 'Recipe source: food.com (via Hugging Face retrieval-cook-50k)': 'مصدر الوصفات: food.com (من Hugging Face)',
+  'Ask the chef': 'اسأل الشيف',
   // ---------- driver ----------
   'Deliveries': 'التوصيلات', 'My deliveries': 'توصيلاتي', 'No open jobs': 'مفيش مشاوير متاحة', 'No deliveries yet': 'لسه مفيش توصيلات',
   'New jobs appear when a charity accepts a donation.': 'المشاوير الجديدة بتظهر لما جمعية تقبل تبرع.',

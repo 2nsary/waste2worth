@@ -5,6 +5,7 @@ import '../../theme.dart';
 import '../../widgets/common.dart';
 import '../common/notifications_screen.dart';
 import '../common/profile_screen.dart';
+import '../common/chef_screen.dart';
 import 'dashboard_tab.dart';
 import 'inventory_tab.dart';
 import 'donations_tab.dart';
@@ -74,6 +75,11 @@ class _ProviderShellState extends State<ProviderShell> {
                 ),
               ]),
               actions: [
+                IconButton(
+                  tooltip: t('Ask the chef'),
+                  icon: const Icon(Icons.soup_kitchen_outlined),
+                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChefScreen(canUseInventory: true))),
+                ),
                 IconButton(
                   icon: const Icon(Icons.notifications_outlined),
                   onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen())),
