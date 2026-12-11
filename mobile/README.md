@@ -7,6 +7,7 @@ Flutter app for Android (and web) connected to the Supabase database in `../data
 |---|---|
 | All | Splash, Login, Register (choose account type → details), Forgot password, Profile, Notifications |
 | Food provider / staff / admin | **Home dashboard (internal insights)**: KPIs, expiry alerts, waste-spike alert, waste trend, waste by category, impact, AI model status · **Inventory**: expiry alerts with filters/search, add stock, record waste, donate · **Donations**: active/history, create donation, AI charity matching & allocation · **Reports**: waste analysis (root causes), demand forecast, smart discount suggestions (approve/reject) · Organizations & branches, staff management, charity directory |
+| Ask the Chef (providers & charities) | Chatbot: type the food you have in Egyptian Arabic or English → recipes ranked by how much of your food they use, missing ingredients, quick filter (≤ 30 min), "use what is expiring" from inventory, full recipe with steps |
 | Charity | Food offers (accept/decline), received history, charity profile (needed food types, capacity) |
 | Driver | Available jobs, my deliveries, delivery details with status steps, food safety check (temperature, packaging, condition) |
 

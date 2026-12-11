@@ -43,6 +43,8 @@ Legend: `[x]` done · `[ ]` not done yet. Every finished item gets ticked and co
 - [x] Connect all screens to Supabase (+ triggers in `database/05_app_support.sql`)
 - [x] Unit tests + GitHub Actions workflow that builds the APK on every push
 - [x] Arabic language + RTL (switch on login & profile screens)
+- [x] **Ask the Chef chatbot** – user types the food they have (Egyptian Arabic or English) → recipe suggestions from 12,000 food.com recipes, "use what is expiring" from inventory, missing ingredients, full recipe steps
+- [x] Food providers include homes (بيوت); Arabic switched to Egyptian dialect
 - [ ] Live test with real accounts for each role (provider, charity, driver)
 
 ## 4. Admin Website – External Dashboard (`admin-web/`)  — Sat night
