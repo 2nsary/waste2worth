@@ -30,32 +30,40 @@ class _ChefScreenState extends State<ChefScreen> {
   final List<_Msg> _msgs = [];
   bool _busy = false;
   bool _quick = false;
+  String? _tag;
+
+  static const _tags = [('breakfast', 'Breakfast'), ('main-dish', 'Main dish'), ('desserts', 'Desserts'), ('vegetarian', 'Vegetarian')];
 
   @override
   void initState() {
     super.initState();
     _msgs.add(_Msg.bot(t("Hi! I'm your Waste2Worth chef 👩‍🍳 Tell me what food you have and I'll suggest what you can cook with it, so nothing goes to waste.")));
+    _msgs.add(_Msg.bot(t('Recipes with pork or alcohol are hidden, and you can filter by breakfast, main dish, desserts or vegetarian below.')));
   }
 
   String _label(String en) => isAr ? arabicLabel(en) : en;
 
   Future<void> _ask(String text, {List<String>? have}) async {
     final items = have ?? parseIngredients(text);
+    final unknown = have == null ? unsupportedIn(text) : <String>[];
     setState(() {
       _msgs.add(_Msg.user(text));
+      if (unknown.isNotEmpty) {
+        _msgs.add(_Msg.bot(tf("I don't have recipes with {items} yet – my recipe book is international, so I'll suggest using the rest.", {'items': unknown.join('، ')})));
+      }
       _busy = true;
     });
     _toBottom();
     if (items.isEmpty) {
       setState(() {
-        _msgs.add(_Msg.bot(t("I didn't recognise any ingredients 🤔 Try something like: eggs, tomatoes and cheese.")));
+        if (unknown.isEmpty) _msgs.add(_Msg.bot(t("I didn't recognise any ingredients 🤔 Try something like: eggs, tomatoes and cheese.")));
         _busy = false;
       });
       _toBottom();
       return;
     }
     try {
-      final recipes = await Repo.suggestRecipes(items, maxMinutes: _quick ? 30 : null);
+      final recipes = await Repo.suggestRecipes(items, maxMinutes: _quick ? 30 : null, tag: _tag);
       final list = items.map(_label).join('، ');
       setState(() {
         _msgs.add(recipes.isEmpty
@@ -79,6 +87,8 @@ class _ChefScreenState extends State<ChefScreen> {
         return;
       }
       await _ask(tf('Use what is expiring soon: {items}', {'items': keys.map(_label).join('، ')}), have: keys);
+      setState(() => _msgs.add(_Msg.bot(t('⚠️ Check the food is still good (smell, look, storage) before cooking. Expired food is never suggested.'))));
+      _toBottom();
     } catch (e) {
       if (mounted) toast(context, errorText(e), error: true);
     }
@@ -140,6 +150,11 @@ class _ChefScreenState extends State<ChefScreen> {
               padding: const EdgeInsetsDirectional.only(end: 8),
               child: FilterChip(label: Text(t('Quick (≤ 30 min)')), selected: _quick, onSelected: (v) => setState(() => _quick = v)),
             ),
+            for (final tg in _tags)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(end: 8),
+                child: FilterChip(label: Text(t(tg.$2)), selected: _tag == tg.$1, onSelected: (v) => setState(() => _tag = v ? tg.$1 : null)),
+              ),
             for (final ex in [t('Eggs, tomatoes, cheese'), t('Chicken, rice, onion'), t('Bananas, milk')])
               Padding(
                 padding: const EdgeInsetsDirectional.only(end: 8),

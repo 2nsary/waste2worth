@@ -29,6 +29,16 @@ void main() {
       expect(parseIngredients('مرحبا'), isEmpty);
     });
 
+    test('Molokhia is not translated to spinach – it is reported as unsupported', () {
+      expect(parseIngredients('عندي ملوخية وفراخ'), ['chicken']);
+      expect(unsupportedIn('عندي ملوخية وفراخ'), ['ملوخية']);
+      expect(unsupportedIn('مش عارف أعمل إيه بالبيض'), isEmpty);
+    });
+
+    test('Ghee (سمنة) is ghee, not butter', () {
+      expect(parseIngredients('سمنة'), ['ghee']);
+    });
+
     test('Inventory items map to recipe keywords', () {
       expect(keywordForFoodItem('Chicken breast'), 'chicken');
       expect(keywordForFoodItem('Fresh milk'), 'milk');

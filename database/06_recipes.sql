@@ -38,7 +38,18 @@ $$;
 --   missing  = what the user still needs (pantry staples ignored)
 --   score    = uses many of the user's items, needs few extra items, popular & well rated
 -- ---------------------------------------------------------------------
-create or replace function public.suggest_recipes(p_have text[], p_limit int default 8, p_max_minutes int default null)
+-- Recipes that are not suitable for most Egyptian users (pork & alcohol) are hidden by default (p_halal = true)
+create or replace function public.recipe_is_halal(p_name text, p_ingredients text[])
+returns boolean language sql immutable as $$
+  select not exists (
+    select 1 from unnest(array_append(p_ingredients, p_name)) x
+    where x ~* '\m(pork|bacon|ham|hams|prosciutto|pancetta|lard|pepperoni|salami|chorizo|guanciale|wine|beer|ale|lager|rum|brandy|cognac|bourbon|vodka|whiskey|whisky|sherry|liqueur|tequila|champagne|gin|kahlua|amaretto|marsala|sake|mirin|schnapps|vermouth|baileys|grand marnier|triple sec|creme de)\M'
+  )
+$$;
+
+drop function if exists public.suggest_recipes(text[], int, int);
+create or replace function public.suggest_recipes(p_have text[], p_limit int default 8, p_max_minutes int default null,
+                                                  p_tag text default null, p_halal boolean default true)
 returns table (recipe_id bigint, name text, minutes int, n_ingredients smallint, rating_avg numeric, rating_count int,
                matched text[], missing text[], match_pct numeric, score numeric)
 language sql stable security invoker as $$
@@ -51,6 +62,8 @@ language sql stable security invoker as $$
     cross join lateral unnest(r.ingredients) ing
     join have on ing ~* ('\m' || have.h || '(s|es)?\M')
     where (p_max_minutes is null or r.minutes <= p_max_minutes)
+      and (p_tag is null or p_tag = any(r.tags))
+      and (not p_halal or public.recipe_is_halal(r.name, r.ingredients))
   ),
   agg as (
     select recipe_id, array_agg(distinct ing) as matched, count(distinct ing) as n_match, count(distinct h) as n_cover

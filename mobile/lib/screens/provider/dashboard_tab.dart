@@ -25,8 +25,9 @@ class DashboardTab extends StatelessWidget {
       Repo.wasteByCategory(),
       Repo.wasteSpikes(),
       Repo.rescueImpact(),
+      Repo.inventoryAi(id),
     ]);
-    return {'kpis': r[0], 'inv': r[1], 'month': r[2], 'cat': r[3], 'spikes': r[4], 'rescue': r[5]};
+    return {'kpis': r[0], 'inv': r[1], 'month': r[2], 'cat': r[3], 'spikes': r[4], 'rescue': r[5], 'ai': r[6]};
   }
 
   String get _greeting {
@@ -76,8 +77,8 @@ class DashboardTab extends StatelessWidget {
                 StatCard(icon: Icons.scale_outlined, value: '${fmt(qty)} kg', label: t('Available quantity'), badge: t('Active')),
                 StatCard(icon: Icons.warning_amber_rounded, value: '${expiring.length}', label: t('Expiring soon'),
                     badge: expiring.isEmpty ? null : t('Urgent'), color: W2W.error),
-                StatCard(icon: Icons.eco_outlined, value: '${fmt(n(kpis['total_co2_avoided_kg']) / 1000)} t',
-                    label: t('CO₂ avoided (all)'), color: W2W.tertiary),
+                StatCard(icon: Icons.auto_awesome, value: '${(d['ai'] as Map).values.where((a) => a['ai_waste_risk'] == 'High').length}',
+                    label: t('High AI waste risk'), color: W2W.tertiary),
               ],
             ),
             const SizedBox(height: 14),
@@ -137,8 +138,8 @@ class DashboardTab extends StatelessWidget {
               child: ListTile(
                 leading: const Icon(Icons.auto_awesome, color: W2W.primary),
                 title: Text(t('AI models active'), style: TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: Text(tf('Waste-risk accuracy {a}% · Demand forecast error {e}%',
-                    {'a': (classifierAccuracy * 100).toStringAsFixed(1), 'e': forecastMape.toStringAsFixed(1)}) +
+                subtitle: Text(tf('Waste-risk model {a}% accurate · demand model {e}% error (running live in the database)',
+                    {'a': (deployedClassifierAccuracy * 100).toStringAsFixed(1), 'e': deployedForecastMape.toStringAsFixed(1)}) +
                     '\n${tf('Tested on 456k real orders: {p}% less over-preparation', {'p': realDataWasteAvoided})}'),
               ),
             ),

@@ -13,10 +13,10 @@ const Map<String, String> arabicIngredients = {
   'عيش': 'bread', 'خبز': 'bread', 'توست': 'bread', 'كرواسون': 'croissant',
   'جبنه رومي': 'parmesan cheese', 'جبنه موتزاريلا': 'mozzarella cheese', 'موتزاريلا': 'mozzarella cheese', 'شيدر': 'cheddar cheese',
   'جبنه قريش': 'cottage cheese', 'جبنه': 'cheese', 'لبن': 'milk', 'حليب': 'milk', 'زبادي': 'yogurt', 'قشطه': 'cream', 'كريمه': 'cream',
-  'زبده': 'butter', 'سمنه': 'butter', 'زيت زيتون': 'olive oil', 'زيت': 'oil',
+  'زبده': 'butter', 'سمنه': 'ghee', 'زيت زيتون': 'olive oil', 'زيت': 'oil',
   'خيار': 'cucumber', 'جزر': 'carrot', 'كوسه': 'zucchini', 'بتنجان': 'eggplant', 'باذنجان': 'eggplant',
   'فلفل الوان': 'bell pepper', 'فلفل رومي': 'bell pepper', 'فلفل حار': 'chili', 'فلفل': 'bell pepper',
-  'خس': 'lettuce', 'كرنب': 'cabbage', 'قرنبيط': 'cauliflower', 'بروكلي': 'broccoli', 'سبانخ': 'spinach', 'ملوخيه': 'spinach',
+  'خس': 'lettuce', 'كرنب': 'cabbage', 'قرنبيط': 'cauliflower', 'بروكلي': 'broccoli', 'سبانخ': 'spinach',
   'مشروم': 'mushroom', 'عيش غراب': 'mushroom', 'بسله': 'peas', 'فاصوليا': 'green beans', 'لوبيا': 'black-eyed peas',
   'فول': 'fava beans', 'عدس': 'lentil', 'حمص': 'chickpeas', 'ذره': 'corn', 'بقدونس': 'parsley', 'كزبره': 'cilantro',
   'شبت': 'dill', 'نعناع': 'mint', 'ريحان': 'basil', 'ليمون': 'lemon', 'برتقال': 'orange', 'موز': 'banana', 'تفاح': 'apple',
@@ -28,6 +28,22 @@ const Map<String, String> arabicIngredients = {
   'كاتشب': 'ketchup', 'مستردة': 'mustard', 'خل': 'vinegar', 'صويا': 'soy sauce', 'كمون': 'cumin', 'قرفه': 'cinnamon',
   'زنجبيل': 'ginger', 'بابريكا': 'paprika', 'كاري': 'curry', 'بشاميل': 'white sauce', 'كيك': 'cake', 'بسكويت': 'cookie',
 };
+
+/// Egyptian ingredients that have no real equivalent in the (food.com) recipe data.
+/// The chatbot says so honestly instead of translating them wrongly (e.g. molokhia is NOT spinach).
+const Map<String, String> unsupportedEgyptian = {
+  'ملوخيه': 'ملوخية', 'محشي': 'محشي', 'ورق عنب': 'ورق عنب', 'فطير': 'فطير', 'كشري': 'كشري', 'رقاق': 'رقاق',
+  'جبنه قديمه': 'جبنة قديمة', 'فسيخ': 'فسيخ', 'رنجه': 'رنجة', 'قلقاس': 'قلقاس', 'بامية': 'بامية', 'باميه': 'بامية',
+};
+
+/// Egyptian items in [text] that the recipe data does not cover.
+List<String> unsupportedIn(String text) {
+  final ar = ' ${normalizeArabic(text.toLowerCase())} ';
+  return [
+    for (final e in unsupportedEgyptian.entries)
+      if (RegExp('(^|[\\s،,.]|و|ال|بال|وال|ب)${e.key}(?=\$|[\\s،,.])').hasMatch(ar)) e.value,
+  ];
+}
 
 const Set<String> _englishStopWords = {
   'i', 'have', 'got', 'some', 'and', 'with', 'a', 'an', 'the', 'of', 'my', 'in', 'fridge', 'only', 'also', 'what', 'can',

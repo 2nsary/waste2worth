@@ -165,13 +165,33 @@ class _Forecast extends StatelessWidget {
               StatusChip(tf('Model {m}', {'m': latestModel})),
             ]),
             Text(t('Predict demand and plan your stock smarter.'), style: TextStyle(color: W2W.onSurfaceVariant)),
-            const SizedBox(height: 12),
+            const SizedBox(height: 4),
+            Row(children: [
+              Expanded(
+                child: Text(tf('Decision Tree running inside the database · test error {e}%', {'e': deployedForecastMape}),
+                    style: const TextStyle(fontSize: 12, color: W2W.primary)),
+              ),
+              TextButton.icon(
+                onPressed: () async {
+                  try {
+                    await Repo.refreshForecasts();
+                    if (context.mounted) toast(context, t('Forecast updated'));
+                    reload();
+                  } catch (e) {
+                    if (context.mounted) toast(context, errorText(e), error: true);
+                  }
+                },
+                icon: const Icon(Icons.refresh, size: 18),
+                label: Text(t('Refresh forecast')),
+              ),
+            ]),
+            const SizedBox(height: 8),
             Row(children: [
               Expanded(child: StatCard(icon: Icons.trending_up, value: fmt(next.fold<num>(0, (s, r) => s + n(r['predicted_quantity']))), label: t('Predicted (next days)'))),
               const SizedBox(width: 12),
               Expanded(
                   child: StatCard(
-                      icon: Icons.verified, value: '${(100 - forecastMape).toStringAsFixed(1)}%', label: t('Model accuracy (test set)'), color: W2W.tertiary)),
+                      icon: Icons.verified, value: '${(100 - deployedForecastMape).toStringAsFixed(1)}%', label: t('Model accuracy (test set)'), color: W2W.tertiary)),
             ]),
             SectionTitle(t('Demand velocity')),
             Card(

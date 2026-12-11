@@ -36,7 +36,11 @@ class _InventoryTabState extends State<InventoryTab> {
       ),
       body: AsyncView<List<Json>>(
         key: _key,
-        load: () => Repo.inventory(_branchId),
+        load: () async {
+          final r = await Future.wait([Repo.inventory(_branchId), Repo.inventoryAi(_branchId)]);
+          final ai = r[1] as Map<int, Json>;
+          return [for (final i in r[0] as List<Json>) {...i, 'ai': ai[i['inventory_id']]}];
+        },
         builder: (context, all, reload) {
           int count(String f) => f == 'all' ? all.length : all.where((i) => i['expiry_alert'] == f).length;
           final items = all.where((i) {
@@ -119,6 +123,10 @@ class _InventoryCard extends StatelessWidget {
               const Spacer(),
               Text(tf('Expiry: {date}', {'date': fmtDate(item['expiry_date'])}), style: const TextStyle(color: W2W.onSurfaceVariant, fontSize: 13)),
             ]),
+            if (item['ai'] != null) ...[
+              const SizedBox(height: 8),
+              _AiRisk(ai: item['ai'] as Json, unit: '${item['unit']}'),
+            ],
             const SizedBox(height: 10),
             Row(children: [
               if (alert == 'expired' || alert == 'critical')
@@ -229,6 +237,34 @@ class _RecordWasteSheetState extends State<RecordWasteSheet> {
         TextField(controller: _notes, decoration: InputDecoration(labelText: t('Notes (optional)'))),
         const SizedBox(height: 16),
         FilledButton(onPressed: _busy ? null : _save, child: Text(t('Save'))),
+      ]),
+    );
+  }
+}
+
+
+/// Live prediction from the in-database models: demand forecaster -> waste-risk classifier.
+class _AiRisk extends StatelessWidget {
+  const _AiRisk({required this.ai, required this.unit});
+  final Json ai;
+  final String unit;
+
+  @override
+  Widget build(BuildContext context) {
+    final level = '${ai['ai_waste_risk']}';
+    final color = switch (level) { 'High' => W2W.error, 'Medium' => W2W.tertiary, _ => W2W.primary };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(color: color.withValues(alpha: .08), borderRadius: BorderRadius.circular(10)),
+      child: Row(children: [
+        Icon(Icons.auto_awesome, size: 16, color: color),
+        const SizedBox(width: 6),
+        Text(tf('AI waste risk: {level}', {'level': t(level)}), style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 13)),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(tf('Expected leftover: {qty} {unit}', {'qty': fmt(n(ai['expected_leftover'])), 'unit': unit}),
+              style: const TextStyle(fontSize: 12, color: W2W.onSurfaceVariant), overflow: TextOverflow.ellipsis),
+        ),
       ]),
     );
   }

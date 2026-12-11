@@ -93,6 +93,14 @@ class Repo {
 
   static Future<void> addInventory(Json data) => db.from('inventory').insert(data);
 
+  /// Live AI predictions per batch (database view v_inventory_ai: forecaster -> waste-risk classifier)
+  static Future<Map<int, Json>> inventoryAi(int branchId) async {
+    final rows = await db.from('v_inventory_ai').select().eq('branch_id', branchId);
+    return {for (final r in rows) r['inventory_id'] as int: r};
+  }
+
+  static Future<int> refreshForecasts() async => n(await db.rpc('refresh_forecasts', params: {'p_days': 7})).toInt();
+
   // ---------------- waste ----------------
   static Future<void> recordWaste(Json data) => db.from('waste_record').insert(data);
 
@@ -212,8 +220,8 @@ class Repo {
       db.from('food_safety_check').select().eq('delivery_id', deliveryId).order('check_time');
 
   // ---------------- "Ask the Chef" recipes ----------------
-  static Future<List<Json>> suggestRecipes(List<String> have, {int limit = 6, int? maxMinutes}) => db
-      .rpc('suggest_recipes', params: {'p_have': have, 'p_limit': limit, 'p_max_minutes': maxMinutes})
+  static Future<List<Json>> suggestRecipes(List<String> have, {int limit = 6, int? maxMinutes, String? tag}) => db
+      .rpc('suggest_recipes', params: {'p_have': have, 'p_limit': limit, 'p_max_minutes': maxMinutes, 'p_tag': tag, 'p_halal': true})
       .then((v) => List<Json>.from(v as List));
 
   static Future<Json?> recipe(int id) => db.from('recipe').select().eq('recipe_id', id).maybeSingle();
