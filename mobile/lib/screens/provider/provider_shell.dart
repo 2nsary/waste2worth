@@ -1,0 +1,96 @@
+import 'package:material_ui/material_ui.dart';
+import '../../data/repo.dart';
+import '../../theme.dart';
+import '../../widgets/common.dart';
+import '../common/notifications_screen.dart';
+import '../common/profile_screen.dart';
+import 'dashboard_tab.dart';
+import 'inventory_tab.dart';
+import 'donations_tab.dart';
+import 'reports_tab.dart';
+
+/// Home for food providers, staff and admins: bottom navigation + branch selector.
+class ProviderShell extends StatefulWidget {
+  const ProviderShell({super.key, required this.profile});
+  final Json profile;
+
+  @override
+  State<ProviderShell> createState() => _ProviderShellState();
+}
+
+class _ProviderShellState extends State<ProviderShell> {
+  int _tab = 0;
+  List<Json> _branches = [];
+  int? _branch;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBranches();
+  }
+
+  Future<void> _loadBranches() async {
+    try {
+      final b = await Repo.branches();
+      setState(() {
+        _branches = b;
+        _branch = b.isNotEmpty ? b.first['branch_id'] as int : null;
+        _error = null;
+      });
+    } catch (e) {
+      setState(() => _error = errorText(e));
+    }
+  }
+
+  void goTo(int tab) => setState(() => _tab = tab);
+
+  @override
+  Widget build(BuildContext context) {
+    if (_error != null) {
+      return Scaffold(body: EmptyState(icon: Icons.cloud_off, title: 'Could not load branches', message: _error,
+          action: TextButton(onPressed: _loadBranches, child: const Text('Try again'))));
+    }
+    if (_branch == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    final branch = _branches.firstWhere((b) => b['branch_id'] == _branch);
+    final tabs = [
+      DashboardTab(key: ValueKey('d$_branch'), profile: widget.profile, branch: branch, onNavigate: goTo),
+      InventoryTab(key: ValueKey('i$_branch'), branch: branch, profile: widget.profile),
+      DonationsTab(key: ValueKey('o$_branch'), branch: branch),
+      ReportsTab(key: ValueKey('r$_branch'), branch: branch),
+      ProfileScreen(profile: widget.profile, embedded: true),
+    ];
+    return Scaffold(
+      appBar: _tab == 4
+          ? AppBar(title: const Text('Profile'))
+          : AppBar(
+              titleSpacing: 12,
+              title: Row(children: [
+                Image.asset('assets/logo_mark.png', height: 34),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: BranchPicker(branches: _branches, selected: _branch, onChanged: (v) => setState(() => _branch = v)),
+                ),
+              ]),
+              actions: [
+                IconButton(
+                  icon: const Icon(Icons.notifications_outlined),
+                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen())),
+                ),
+              ],
+            ),
+      body: IndexedStack(index: _tab, children: tabs),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _tab,
+        onDestinationSelected: goTo,
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.grid_view_outlined), selectedIcon: Icon(Icons.grid_view_rounded, color: W2W.primary), label: 'Home'),
+          NavigationDestination(icon: Icon(Icons.inventory_2_outlined), selectedIcon: Icon(Icons.inventory_2, color: W2W.primary), label: 'Inventory'),
+          NavigationDestination(icon: Icon(Icons.volunteer_activism_outlined), selectedIcon: Icon(Icons.volunteer_activism, color: W2W.primary), label: 'Donations'),
+          NavigationDestination(icon: Icon(Icons.insights_outlined), selectedIcon: Icon(Icons.insights, color: W2W.primary), label: 'Reports'),
+          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person, color: W2W.primary), label: 'Profile'),
+        ],
+      ),
+    );
+  }
+}

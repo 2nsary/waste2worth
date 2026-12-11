@@ -1,0 +1,223 @@
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+SupabaseClient get db => Supabase.instance.client;
+
+typedef Json = Map<String, dynamic>;
+
+num n(dynamic v) => v is num ? v : num.tryParse('${v ?? 0}') ?? 0;
+
+/// All database access for the app lives here (one place to change queries).
+class Repo {
+  // ---------------- auth / profile ----------------
+  static String? get uid => db.auth.currentUser?.id;
+
+  static Future<Json?> myProfile() async {
+    if (uid == null) return null;
+    return db.from('app_user').select('*, role(name)').eq('user_id', uid!).maybeSingle();
+  }
+
+  static String roleOf(Json? profile) => (profile?['role'] as Map?)?['name'] as String? ?? 'food_provider';
+
+  static Future<void> signIn(String email, String password) =>
+      db.auth.signInWithPassword(email: email.trim(), password: password);
+
+  /// Returns true if the user is signed in right away (email confirmation disabled).
+  static Future<bool> signUp({
+    required String email,
+    required String password,
+    required String firstName,
+    required String lastName,
+    required String role,
+    String? phone,
+    String? orgName,
+  }) async {
+    final res = await db.auth.signUp(
+      email: email.trim(),
+      password: password,
+      data: {'first_name': firstName.trim(), 'last_name': lastName.trim(), 'role': role},
+    );
+    if (res.session == null) return false;
+    final id = res.user!.id;
+    if (phone != null && phone.trim().isNotEmpty) {
+      await db.from('user_phone_number').insert({'user_id': id, 'phone_number': phone.trim()});
+    }
+    if (role == 'charity') {
+      await db.from('charity_profile').insert({
+        'name': (orgName?.trim().isNotEmpty ?? false) ? orgName!.trim() : '$firstName $lastName',
+        'contact_email': email.trim(),
+        'city': 'Alexandria',
+        'governorate': 'Alexandria',
+        'user_id': id,
+      });
+    }
+    return true;
+  }
+
+  static Future<void> resetPassword(String email) => db.auth.resetPasswordForEmail(email.trim());
+  static Future<void> signOut() => db.auth.signOut();
+
+  // ---------------- organizations / branches ----------------
+  static Future<List<Json>> branches() =>
+      db.from('branch').select('*, organization(name, type)').order('branch_id');
+
+  static Future<List<Json>> organizations() =>
+      db.from('organization').select('*, branch(branch_id, name, status)').order('org_id');
+
+  static Future<List<Json>> staff(int branchId) =>
+      db.from('staff').select().eq('branch_id', branchId).order('staff_id');
+
+  static Future<void> addStaff(Json data) => db.from('staff').insert(data);
+  static Future<void> updateStaff(int id, Json data) => db.from('staff').update(data).eq('staff_id', id);
+
+  // ---------------- dashboard ----------------
+  static Future<Json> kpis() async => (await db.from('v_kpis').select().single());
+
+  static Future<List<Json>> wasteByMonth(int branchId) =>
+      db.from('v_waste_by_branch_month').select().eq('branch_id', branchId).order('month');
+
+  static Future<List<Json>> wasteByCategory() => db.from('v_waste_by_category').select();
+
+  static Future<List<Json>> rescueImpact() => db.from('v_rescue_impact').select().order('month');
+
+  static Future<List<Json>> wasteSpikes() => db.rpc('detect_waste_spikes').then((v) => List<Json>.from(v as List));
+
+  // ---------------- inventory ----------------
+  static Future<List<Json>> inventory(int branchId, {bool onlyInStock = true}) {
+    var q = db.from('v_inventory_status').select().eq('branch_id', branchId);
+    if (onlyInStock) q = q.gt('quantity', 0).gte('expiry_date', DateTime.now().subtract(const Duration(days: 3)).toIso8601String().substring(0, 10));
+    return q.order('expiry_date').limit(200);
+  }
+
+  static Future<List<Json>> foodItems() =>
+      db.from('food_item').select('*, food_category(name)').order('name');
+
+  static Future<void> addInventory(Json data) => db.from('inventory').insert(data);
+
+  // ---------------- waste ----------------
+  static Future<void> recordWaste(Json data) => db.from('waste_record').insert(data);
+
+  static Future<List<Json>> recentWaste(int branchId) => db
+      .from('waste_record')
+      .select('*, inventory!inner(branch_id, batch_number, unit, food_item(name, food_category(name)))')
+      .eq('inventory.branch_id', branchId)
+      .order('waste_date', ascending: false)
+      .limit(50);
+
+  // ---------------- forecasting ----------------
+  static Future<List<Json>> forecasts(int branchId) => db
+      .from('demand_forecast')
+      .select('*, food_item(name, unit, food_category(name))')
+      .eq('branch_id', branchId)
+      .gte('forecast_date', DateTime.now().subtract(const Duration(days: 7)).toIso8601String().substring(0, 10))
+      .order('forecast_date');
+
+  // ---------------- discounts ----------------
+  static Future<int> suggestDiscounts() async => n(await db.rpc('suggest_discounts')).toInt();
+
+  static Future<List<Json>> discounts(int branchId) => db
+      .from('price_discount')
+      .select('*, inventory!inner(branch_id, batch_number, quantity, unit, expiry_date, food_item(name))')
+      .eq('inventory.branch_id', branchId)
+      .inFilter('status', ['suggested', 'approved'])
+      .order('end_date');
+
+  static Future<void> setDiscountStatus(int id, String status) =>
+      db.from('price_discount').update({'status': status}).eq('discount_id', id);
+
+  // ---------------- donations ----------------
+  static const _donationSelect =
+      '*, branch(name, street, city), donation_item(quantity, unit, inventory(food_item(name, food_category(name)))), '
+      'donation_allocation(allocation_id, status, quantity, match_score, charity_profile(name))';
+
+  static Future<List<Json>> donations(int branchId) =>
+      db.from('donation').select(_donationSelect).eq('branch_id', branchId).order('donation_date', ascending: false).limit(60);
+
+  static Future<int> createDonation({
+    required int branchId,
+    required DateTime deadline,
+    String? notes,
+    required List<Json> items,
+  }) async {
+    final d = await db
+        .from('donation')
+        .insert({'branch_id': branchId, 'pickup_deadline': deadline.toUtc().toIso8601String(), 'notes': notes})
+        .select('donation_id')
+        .single();
+    final id = d['donation_id'] as int;
+    await db.from('donation_item').insert(items.map((e) => {...e, 'donation_id': id}).toList());
+    return id;
+  }
+
+  static Future<List<Json>> matchCharities(int donationId) =>
+      db.rpc('match_charities', params: {'p_donation_id': donationId}).then((v) => List<Json>.from(v as List));
+
+  static Future<void> allocate({required int donationId, required int charityId, required num quantity, num? score}) =>
+      db.from('donation_allocation').insert({
+        'donation_id': donationId,
+        'charity_id': charityId,
+        'quantity': quantity,
+        'match_score': score,
+        'status': 'proposed',
+      });
+
+  static Future<List<Json>> charities() => db.from('charity_profile').select().order('name');
+
+  // ---------------- charity side ----------------
+  static Future<Json?> myCharity() =>
+      db.from('charity_profile').select().eq('user_id', uid!).maybeSingle();
+
+  static Future<List<Json>> allocationsFor(int charityId) => db
+      .from('donation_allocation')
+      .select('*, donation(donation_date, pickup_deadline, notes, branch(name, street, city), '
+          'donation_item(quantity, unit, inventory(food_item(name, food_category(name))))), delivery(status, driver_name, tracking_number)')
+      .eq('charity_id', charityId)
+      .order('allocation_date', ascending: false);
+
+  static Future<void> respondAllocation(int allocationId, String status) =>
+      db.from('donation_allocation').update({'status': status}).eq('allocation_id', allocationId);
+
+  static Future<void> updateCharity(int id, Json data) => db.from('charity_profile').update(data).eq('charity_id', id);
+
+  // ---------------- driver side ----------------
+  static const _deliverySelect =
+      '*, donation_allocation(quantity, charity_profile(name, street, city, latitude, longitude), '
+      'donation(pickup_deadline, branch(name, street, city, latitude, longitude)))';
+
+  static Future<List<Json>> openDeliveries() => db
+      .from('delivery')
+      .select(_deliverySelect)
+      .isFilter('driver_id', null)
+      .eq('status', 'scheduled')
+      .order('delivery_id', ascending: false);
+
+  static Future<List<Json>> myDeliveries() =>
+      db.from('delivery').select(_deliverySelect).eq('driver_id', uid!).order('delivery_id', ascending: false);
+
+  static Future<List<Json>> allDeliveries() =>
+      db.from('delivery').select(_deliverySelect).order('delivery_id', ascending: false).limit(60);
+
+  static Future<void> claimDelivery(int id, Json profile, {String vehicle = 'refrigerated_van'}) =>
+      db.from('delivery').update({
+        'driver_id': uid,
+        'driver_name': '${profile['first_name']} ${profile['last_name']}',
+        'vehicle_type': vehicle,
+      }).eq('delivery_id', id);
+
+  static Future<void> setDeliveryStatus(int id, String status) =>
+      db.from('delivery').update({'status': status}).eq('delivery_id', id);
+
+  static Future<void> addSafetyCheck(Json data) => db.from('food_safety_check').insert({...data, 'checked_by': uid});
+
+  static Future<List<Json>> safetyChecks(int deliveryId) =>
+      db.from('food_safety_check').select().eq('delivery_id', deliveryId).order('check_time');
+
+  // ---------------- notifications / profile ----------------
+  static Future<List<Json>> notifications() =>
+      db.from('notification').select().eq('user_id', uid!).order('created_at', ascending: false).limit(50);
+
+  static Future<void> markRead(int id) => db.from('notification').update({'is_read': true}).eq('notification_id', id);
+
+  static Future<void> updateProfile(Json data) => db.from('app_user').update(data).eq('user_id', uid!);
+
+  static Future<List<Json>> myPhones() => db.from('user_phone_number').select().eq('user_id', uid!);
+}

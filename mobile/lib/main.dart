@@ -1,0 +1,91 @@
+import 'dart:async';
+import 'package:material_ui/material_ui.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'config.dart';
+import 'data/repo.dart';
+import 'theme.dart';
+import 'screens/auth/splash_screen.dart';
+import 'screens/auth/login_screen.dart';
+import 'screens/provider/provider_shell.dart';
+import 'screens/charity/charity_shell.dart';
+import 'screens/driver/driver_shell.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Supabase.initialize(url: supabaseUrl, publishableKey: supabaseKey);
+  runApp(const Waste2WorthApp());
+}
+
+class Waste2WorthApp extends StatelessWidget {
+  const Waste2WorthApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Waste2Worth',
+      debugShowCheckedModeBanner: false,
+      theme: buildTheme(),
+      home: const AuthGate(),
+    );
+  }
+}
+
+/// Shows the splash, then the login screen or the home screen for the user's role.
+class AuthGate extends StatefulWidget {
+  const AuthGate({super.key});
+
+  @override
+  State<AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends State<AuthGate> {
+  bool _splashDone = false;
+  late final StreamSubscription<AuthState> _sub;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.delayed(const Duration(milliseconds: 1600), () {
+      if (mounted) setState(() => _splashDone = true);
+    });
+    _sub = db.auth.onAuthStateChange.listen((_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _sub.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_splashDone) return const SplashScreen();
+    if (db.auth.currentSession == null) return const LoginScreen();
+    return FutureBuilder<Json?>(
+      key: ValueKey(db.auth.currentUser?.id),
+      future: Repo.myProfile(),
+      builder: (context, snap) {
+        if (snap.connectionState != ConnectionState.done) return const SplashScreen();
+        final profile = snap.data;
+        if (profile == null) {
+          return Scaffold(
+            body: Center(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                const Text('Your profile is not ready yet.'),
+                TextButton(onPressed: Repo.signOut, child: const Text('Sign out')),
+              ]),
+            ),
+          );
+        }
+        return switch (Repo.roleOf(profile)) {
+          'charity' => CharityShell(profile: profile),
+          'driver' => DriverShell(profile: profile),
+          _ => ProviderShell(profile: profile),
+        };
+      },
+    );
+  }
+}

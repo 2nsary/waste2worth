@@ -1,0 +1,73 @@
+import 'package:material_ui/material_ui.dart';
+import '../../data/repo.dart';
+import '../../theme.dart';
+import '../../widgets/common.dart';
+
+/// Charity discovery + charity profile.
+class CharityDiscoveryScreen extends StatefulWidget {
+  const CharityDiscoveryScreen({super.key});
+
+  @override
+  State<CharityDiscoveryScreen> createState() => _CharityDiscoveryScreenState();
+}
+
+class _CharityDiscoveryScreenState extends State<CharityDiscoveryScreen> {
+  String _q = '';
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Charity directory')),
+      body: AsyncView<List<Json>>(
+        load: Repo.charities,
+        builder: (context, rows, reload) {
+          final list = rows.where((c) => '${c['name']} ${c['city']} ${(c['needed_categories'] ?? []).join(' ')}'.toLowerCase().contains(_q.toLowerCase())).toList();
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              TextField(
+                decoration: const InputDecoration(hintText: 'Search by name, city or food type', prefixIcon: Icon(Icons.search), isDense: true),
+                onChanged: (v) => setState(() => _q = v),
+              ),
+              const SizedBox(height: 12),
+              for (final c in list)
+                Card(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  child: ListTile(
+                    leading: const CircleAvatar(backgroundColor: W2W.surfaceLow, child: Icon(Icons.volunteer_activism, color: W2W.primary)),
+                    title: Text('${c['name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                    subtitle: Text('${c['city'] ?? ''} · ${c['beneficiary_capacity'] ?? 0} beneficiaries\n'
+                        'Needs: ${(c['needed_categories'] ?? []).join(', ')}'),
+                    isThreeLine: true,
+                    trailing: Icon(c['verification_status'] == 'verified' ? Icons.verified : Icons.hourglass_top,
+                        color: c['verification_status'] == 'verified' ? W2W.primary : W2W.tertiary),
+                    onTap: () => _details(c),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  void _details(Json c) => showModalBottomSheet(
+        context: context,
+        builder: (_) => Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Expanded(child: Text('${c['name']}', style: Theme.of(context).textTheme.headlineSmall)),
+              StatusChip.forStatus(c['verification_status']),
+            ]),
+            const SizedBox(height: 12),
+            Text('Registration: ${c['registration_number'] ?? '-'}'),
+            Text('Contact: ${c['contact_email'] ?? '-'}'),
+            Text('Address: ${c['street'] ?? ''}, ${c['city'] ?? ''}'),
+            Text('Capacity: ${c['beneficiary_capacity'] ?? 0} beneficiaries'),
+            const SizedBox(height: 10),
+            Wrap(spacing: 6, children: [for (final n in (c['needed_categories'] ?? [])) StatusChip('$n')]),
+          ]),
+        ),
+      );
+}
