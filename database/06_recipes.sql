@@ -59,10 +59,10 @@ language sql stable security invoker as $$
          a.matched,
          array(select i from unnest(r.ingredients) i where not i = any(a.matched) and not public.is_pantry_staple(i)) as missing,
          round(100.0 * a.n_match / greatest(1, (select count(*) from unnest(r.ingredients) i where not public.is_pantry_staple(i) or i = any(a.matched))), 0) as match_pct,
-         round(a.n_match * 2.0
+         round((a.n_match * 2.0
                - 0.6 * (select count(*) from unnest(r.ingredients) i where not i = any(a.matched) and not public.is_pantry_staple(i))
                + 0.4 * coalesce(r.rating_avg, 0)
-               + 0.3 * ln(1 + coalesce(r.rating_count, 0)), 2) as score
+               + 0.3 * ln(1 + coalesce(r.rating_count, 0)))::numeric, 2) as score
   from agg a join recipe r using (recipe_id)
   order by score desc, r.rating_count desc nulls last
   limit greatest(1, least(p_limit, 20));
