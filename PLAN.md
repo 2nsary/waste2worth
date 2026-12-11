@@ -48,7 +48,7 @@ Legend: `[x]` done · `[ ]` not done yet. Every finished item gets ticked and co
 - [ ] Connected to the same Supabase DB as the app
 
 ## 5. Feedback – Questionnaire / Survey (`feedback/`)  — start Fri, collect until Sat night
-- [ ] Questionnaire (Google Form) for: students, food providers (restaurants/hotels/supermarkets), doctors, software engineers, general users
+- [x] Questionnaire (Google Form) for: students, food providers (restaurants/hotels/supermarkets), doctors, software engineers, general users → [form link](https://docs.google.com/forms/d/e/1FAIpQLSemjeU8ecFIVsPYX6Q0xWnqPmEDrqixYUcuRmDpw-0ifRfdCA/viewform)
 - [ ] Share link and collect responses
 - [ ] Analyze responses (charts + summary)
 
