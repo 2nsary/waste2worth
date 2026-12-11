@@ -15,11 +15,11 @@ Legend: `[x]` done · `[ ]` not done yet. Every finished item gets ticked and co
 - [x] Write this plan
 
 ## 1. DB Implementation (`database/`)  — Fri night
-- [ ] Turn ERD + relational schema (16 entities) into `schema.sql` (tables, PK/FK, constraints, validation checks — NFR 3)
-- [ ] Roles & Row Level Security policies (admin / food provider / charity / driver — NFR 2)
-- [ ] Seed data (`seed.sql`) so the app and dashboard have realistic demo data
-- [ ] Create Supabase project and run the scripts
-- [ ] Views for dashboards (waste per branch, rescued kg, CO₂ avoided)
+- [x] Turn ERD + relational schema (16 entities) into `schema.sql` (tables, PK/FK, constraints, validation checks — NFR 3)
+- [x] Roles & Row Level Security policies (admin / food provider / charity / driver — NFR 2)
+- [x] Seed data (`seed.sql`) so the app and dashboard have realistic demo data
+- [x] Create Supabase project and run the scripts
+- [x] Views for dashboards (waste per branch, rescued kg, CO₂ avoided)
 
 ## 2. AI Models (`ml/`)  — Fri night / Sat morning
 - [ ] Add Kaggle `food_waste_dataset.csv` (8,000 rows)
@@ -74,6 +74,5 @@ Legend: `[x]` done · `[ ]` not done yet. Every finished item gets ticked and co
 ---
 
 ## Needed from the team
-- Kaggle dataset file `food_waste_dataset.csv`
+- Kaggle dataset file `food_waste_dataset.csv` (only the data dictionary and notebook received so far)
 - Who on the team owns which section (8 members)
-- Supabase account (free) for the shared project
