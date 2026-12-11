@@ -15,6 +15,12 @@ Future<void> loadLanguage() async {
 
 Future<void> setLanguage(String code) async {
   appLang.value = code;
+  // Rebuild every widget so all texts pick up the new language.
+  void rebuild(Element e) {
+    e.markNeedsBuild();
+    e.visitChildren(rebuild);
+  }
+  WidgetsBinding.instance.addPostFrameCallback((_) => WidgetsBinding.instance.rootElement?.visitChildren(rebuild));
   final p = await SharedPreferences.getInstance();
   await p.setString('lang', code);
 }

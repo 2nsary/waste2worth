@@ -23,7 +23,7 @@ class NotificationsScreen extends StatelessWidget {
         load: Repo.notifications,
         builder: (context, rows, reload) {
           if (rows.isEmpty) {
-            return EmptyState(icon: Icons.notifications_none, title: "You're all caught up", message: t('Alerts about expiry, waste spikes and donations show here.'));
+            return EmptyState(icon: Icons.notifications_none, title: t("You're all caught up"), message: t('Alerts about expiry, waste spikes and donations show here.'));
           }
           return ListView.separated(
             padding: const EdgeInsets.all(16),
