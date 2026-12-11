@@ -18,7 +18,7 @@ import pandas as pd
 SRC = sys.argv[1]
 N = int(sys.argv[2]) if len(sys.argv) > 2 else 12000
 OUT = Path(__file__).parent
-CHUNK = 1500
+CHUNK = 200
 
 
 def as_list(v):
