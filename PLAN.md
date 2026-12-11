@@ -64,7 +64,7 @@ Legend: `[x]` done · `[ ]` not done yet. Every finished item gets ticked and co
 ## 7. Deployment  — Sun morning
 - [x] Supabase project live
 - [x] Android APK build (GitHub Actions → Release `apk-latest`)
-- [ ] Admin website + web app on GitHub Pages (https://2nsary.github.io/waste2worth/)
+- [x] Admin website + web app on GitHub Pages (https://2nsary.github.io/waste2worth/)
 - [ ] Demo accounts for each role
 
 ## 8. Results & Phase 3 Report (`docs/phase3/`)  — Sun
