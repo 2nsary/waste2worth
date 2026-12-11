@@ -6,7 +6,7 @@ const AR = {
     'يساعد Waste2Worth المطاعم والفنادق والسوبر ماركت على متابعة المخزون والهدر، وتوقّع الطلب بالذكاء الاصطناعي، وعمل خصومات قبل انتهاء الصلاحية، وتوصيل الوجبات الفائضة للجمعيات المحتاجة.',
   'Open the app': 'افتح التطبيق', 'Admin dashboard': 'لوحة تحكم الإدارة', 'Download Android APK': 'تحميل تطبيق أندرويد',
   'Inventory & expiry': 'المخزون والصلاحية', 'Every batch tracked with expiry alerts, so nothing is forgotten in the fridge.': 'كل دفعة متابعة مع تنبيهات الصلاحية، فلا يُنسى شيء في الثلاجة.',
-  'AI forecasting': 'توقعات بالذكاء الاصطناعي', 'Demand forecast (12.8% error) and waste-risk classifier (89.4% accuracy) trained on 8,000 records.': 'توقع الطلب (خطأ 12.8%) ومصنّف خطر الهدر (دقة 89.4%) مدرّبان على 8,000 سجل.',
+  'AI forecasting': 'توقعات بالذكاء الاصطناعي', 'Waste-risk classifier (89.4% accuracy) and demand forecaster validated on 456k real orders: 32.6% less over-preparation.': 'مصنّف خطر الهدر (دقة 89.4%) ونموذج توقع الطلب تم التحقق منه على 456 ألف طلب حقيقي: تحضير زائد أقل بنسبة 32.6%.',
   'Charity matching': 'مطابقة الجمعيات', 'Surplus is matched to verified charities by need, distance and capacity.': 'يتم ربط الفائض بالجمعيات الموثّقة حسب الاحتياج والمسافة والسعة.',
   'Safe delivery': 'توصيل آمن', 'Drivers record food-safety checks and track each delivery to the door.': 'السائقون يسجلون فحوصات سلامة الغذاء ويتابعون كل توصيلة حتى الباب.',
   'Impact reports': 'تقارير الأثر', 'Food rescued, waste per branch and CO₂ avoided – updated live.': 'الطعام المُنقَذ والهدر لكل فرع وCO₂ الذي تم تجنبه – محدّث لحظياً.',
@@ -41,6 +41,10 @@ const AR = {
   'Live forecast accuracy (stored forecasts)': 'دقة التوقعات المخزّنة', 'Model version': 'إصدار النموذج', 'Forecasts': 'عدد التوقعات', 'Error (MAPE)': 'الخطأ (MAPE)',
   'Most important factors – waste level: remaining stock, shelf life, units sold · demand: business type, weather, promotion.':
     'أهم العوامل – مستوى الهدر: المخزون المتبقي ومدة الصلاحية والكمية المباعة · الطلب: نوع النشاط والطقس والعروض.',
+  'Validated on real data – Genpact meal-delivery dataset (456,548 weekly records)': 'تم التحقق على بيانات حقيقية – بيانات شركة توصيل وجبات Genpact (456,548 سجل أسبوعي)',
+  'Less over-preparation (potential waste) than "same as last week"': 'تحضير زائد (هدر محتمل) أقل مقارنة بـ"نفس الأسبوع الماضي"',
+  'Forecast error at planning level (centre × category × week)': 'خطأ التوقع على مستوى التخطيط (مركز × فئة × أسبوع)',
+  'R² on the last 10 weeks (time-based test)': 'R² على آخر 10 أسابيع (اختبار زمني)',
   'Charity updated': 'تم تحديث الجمعية', 'User updated': 'تم تحديث المستخدم',
   // codes
   'Bakery': 'مخبوزات', 'Dairy': 'ألبان', 'Fruits': 'فواكه', 'Meat': 'لحوم', 'Vegetables': 'خضروات', 'Prepared Food': 'وجبات جاهزة',

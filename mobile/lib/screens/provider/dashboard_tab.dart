@@ -136,7 +136,8 @@ class DashboardTab extends StatelessWidget {
                 leading: const Icon(Icons.auto_awesome, color: W2W.primary),
                 title: Text(t('AI models active'), style: TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: Text(tf('Waste-risk accuracy {a}% · Demand forecast error {e}%',
-                    {'a': (classifierAccuracy * 100).toStringAsFixed(1), 'e': forecastMape.toStringAsFixed(1)})),
+                    {'a': (classifierAccuracy * 100).toStringAsFixed(1), 'e': forecastMape.toStringAsFixed(1)}) +
+                    '\n${tf('Tested on 456k real orders: {p}% less over-preparation', {'p': realDataWasteAvoided})}'),
               ),
             ),
           ],

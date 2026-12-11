@@ -29,6 +29,7 @@ Legend: `[x]` done · `[ ]` not done yet. Every finished item gets ticked and co
 - [x] Model 3 – Expiry/discount suggestion rules + charity matching score (FR 4, FR 5) → implemented as SQL functions in `database/03_views.sql`
 - [x] Feature importance / explanations (NFR 6)
 - [x] Export metrics, confusion matrices and charts for the Results chapter
+- [x] **Real-data validation** on Genpact Food Demand (456k records): XGBoost planning error 19.2%, **32.6% less over-preparation** than 'same as last week'
 - [ ] Expose predictions to the app (save to `demand_forecast` table or small API)
 
 ## 3. Mobile Development (`mobile/`)  — Sat

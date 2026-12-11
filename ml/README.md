@@ -4,7 +4,7 @@ Notebook: **[`waste2worth_models.ipynb`](waste2worth_models.ipynb)** (already ex
 
 Dataset: Kaggle *AI-Powered Food Waste Management Dataset v1* – `data/food_waste_dataset.csv` (8,000 rows, 16 columns), described in `data/data_dictionary.csv`.
 
-## Results (20% held-out test set)
+## Results on the synthetic Kaggle dataset (20% held-out test set)
 
 | Model | Purpose | Best algorithm | Result | Target | Met |
 |---|---|---|---|---|---|
@@ -16,6 +16,25 @@ Compared algorithms: Logistic/Linear Regression, Decision Tree, Random Forest, X
 Explainability (NFR 6): permutation feature importance per model:
 - Waste level is driven mostly by **remaining stock**, then shelf life and units sold.
 - Demand is driven mostly by **business type**, then weather and promotion.
+
+## Validation on real data – Genpact Food Demand dataset
+Notebook: **[`waste2worth_genpact_real_data.ipynb`](waste2worth_genpact_real_data.ipynb)** – 456,548 real weekly records (145 weeks, 77 centres, 51 meals) from a meal-delivery company. Trained on weeks 1–135, tested on the **last 10 weeks** (time-based split, no look-ahead).
+
+| Model | Item-level error (WAPE) | Planning-level error* | R² | Over-prepared (→ waste) | Shortage |
+|---|---|---|---|---|---|
+| Same as last week (common practice) | 34.8% | 22.6% | 0.76 | 18.1% | 16.7% |
+| Moving average (4 weeks) | 35.9% | 24.0% | 0.66 | 20.1% | 15.8% |
+| Linear Regression | 35.7% | 23.2% | 0.78 | 19.2% | 16.5% |
+| Random Forest | 29.9% | 19.2% | 0.75 | 16.5% | 13.4% |
+| **XGBoost** | **29.6%** | **19.2%** | **0.82** | **12.2%** | 17.4% |
+
+\* planning level = one food category in one centre in one week (the level a kitchen plans purchasing at).
+
+- **Objective 1 (reduce waste 20–30%) ✅** – preparing the XGBoost forecast instead of "same as last week" cuts over-preparation from 18.1% to 12.2% of demand → **32.6% less potential food waste**, with almost the same shortage level (+0.7 points).
+- **Objective 4 (forecast error ≤ 20%) ✅** – 19.2% at planning level. Single meal × centre × week stays harder (29.6%) because weekly orders of one meal are very noisy.
+- Strongest demand drivers: recent order history (weighted average, last week), **e-mail promotions**, price changes and homepage featuring → supports FR 4 (discounts / promotions move demand).
+
+Charts: `results/genpact/`. Data: `data/genpact/` (train.csv, meal_info.csv, fulfilment_center_info.csv).
 
 ## Leakage control
 `Waste_Quantity`, `Waste_Reason` and `Donation_Made` describe the outcome, so they are never inputs. The forecaster only uses information known before the day starts (no `Units_Sold`).

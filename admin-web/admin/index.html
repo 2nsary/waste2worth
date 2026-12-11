@@ -134,6 +134,12 @@
         <div class="kpi"><div class="i">📈</div><div class="v">12.8%</div><div class="l">Demand forecast error (MAPE, XGBoost) · target ≤ 20%</div></div>
         <div class="kpi"><div class="i">🧪</div><div class="v">8,000</div><div class="l">Training records (Kaggle food-waste dataset)</div></div>
       </div>
+      <h3 style="margin:6px 0 12px">Validated on real data – Genpact meal-delivery dataset (456,548 weekly records)</h3>
+      <div class="kpis">
+        <div class="kpi"><div class="i">♻️</div><div class="v">32.6%</div><div class="l">Less over-preparation (potential waste) than "same as last week"</div></div>
+        <div class="kpi"><div class="i">📉</div><div class="v">19.2%</div><div class="l">Forecast error at planning level (centre × category × week)</div></div>
+        <div class="kpi"><div class="i">📊</div><div class="v">0.82</div><div class="l">R² on the last 10 weeks (time-based test)</div></div>
+      </div>
       <div class="grid2">
         <div class="panel"><h3>Classifier comparison (accuracy)</h3><canvas id="cModels"></canvas></div>
         <div class="panel"><h3>Live forecast accuracy (stored forecasts)</h3><table id="tForecast"></table>

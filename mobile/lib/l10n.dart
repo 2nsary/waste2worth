@@ -104,6 +104,7 @@ const Map<String, String> _ar = {
   'No waste recorded yet': 'لم يُسجل هدر بعد', 'Impact': 'الأثر', '{kg} kg rescued': 'تم إنقاذ {kg} كجم',
   '{p}% of surplus diverted from the bin': '{p}% من الفائض لم يذهب للقمامة',
   'Rescued vs. wasted across all organizations · {n} verified charities': 'المُنقَذ مقابل المُهدَر في كل الجهات · {n} جمعيات موثّقة',
+  'Tested on 456k real orders: {p}% less over-preparation': 'مُختبر على 456 ألف طلب حقيقي: تحضير زائد أقل بنسبة {p}%',
   'AI models active': 'نماذج الذكاء الاصطناعي تعمل',
   'Waste-risk accuracy {a}% · Demand forecast error {e}%': 'دقة توقع الهدر {a}% · خطأ توقع الطلب {e}%',
   // ---------- inventory ----------
