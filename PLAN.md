@@ -22,13 +22,13 @@ Legend: `[x]` done · `[ ]` not done yet. Every finished item gets ticked and co
 - [x] Views for dashboards (waste per branch, rescued kg, CO₂ avoided)
 
 ## 2. AI Models (`ml/`)  — Fri night / Sat morning
-- [ ] Add Kaggle `food_waste_dataset.csv` (8,000 rows)
-- [ ] Preprocessing notebook (same steps as Phase 2 report)
-- [ ] Model 1 – Waste level classification (Low/Medium/High): Decision Tree vs Random Forest (+ XGBoost/LightGBM)
-- [ ] Model 2 – Demand forecasting (regression on Daily_Demand), target error ≤ 20% (Objective 4)
-- [ ] Model 3 – Expiry/discount suggestion rules + charity matching score (FR 4, FR 5)
-- [ ] Feature importance / explanations (NFR 6)
-- [ ] Export metrics, confusion matrices and charts for the Results chapter
+- [x] Add Kaggle `food_waste_dataset.csv` (8,000 rows)
+- [x] Preprocessing notebook (same steps as Phase 2 report)
+- [x] Model 1 – Waste level classification (Low/Medium/High): LR / Decision Tree / Random Forest / XGBoost → **XGBoost 89.4% accuracy**
+- [x] Model 2 – Demand forecasting (regression on Daily_Demand), target error ≤ 20% (Objective 4) → **XGBoost 12.8% MAPE**
+- [x] Model 3 – Expiry/discount suggestion rules + charity matching score (FR 4, FR 5) → implemented as SQL functions in `database/03_views.sql`
+- [x] Feature importance / explanations (NFR 6)
+- [x] Export metrics, confusion matrices and charts for the Results chapter
 - [ ] Expose predictions to the app (save to `demand_forecast` table or small API)
 
 ## 3. Mobile Development (`mobile/`)  — Sat
@@ -74,5 +74,4 @@ Legend: `[x]` done · `[ ]` not done yet. Every finished item gets ticked and co
 ---
 
 ## Needed from the team
-- Kaggle dataset file `food_waste_dataset.csv` (only the data dictionary and notebook received so far)
 - Who on the team owns which section (8 members)
