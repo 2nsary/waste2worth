@@ -143,7 +143,7 @@ Pass if at least 9 of 10 finish in ≤ 120 s without help.
 
 ## 7. Other checks
 
-- **E-mail (sign-up confirmation and password reset):** sent through the team Gmail (SMTP) with bilingual templates; confirmation is required before the first login and a reset e-mail was received and used to set a new password.
+- **E-mail (sign-up confirmation and password reset):** sent through the team Gmail (SMTP) with bilingual templates; "Confirm email" is switched on, so a new account cannot log in before confirming; a password-reset e-mail was sent successfully through Gmail on 12 Dec (the app then opens the "set new password" screen from the link).
 - **Flutter:** `flutter test` → 12/12 pass (date helpers, Arabic ingredient parser, molokhia not mapped to spinach, ghee ≠ butter, inventory → recipe keywords). The tests also run on every push in GitHub Actions before the APK is built.
 - **Availability (NFR 4, 99%)** cannot be measured in one day. The app runs on GitHub Pages and Supabase. Both publish their uptime on status pages, and it should be tracked during the pilot.
 - **FR 6, delivery routes:** the app has pickup and drop-off points, pickup deadline, cold-chain note, safety check and a status timeline. Turn-by-turn route optimisation needs a paid maps API (Constraint 4) and is left for future work.
