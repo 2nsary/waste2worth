@@ -292,6 +292,8 @@ const Map<String, String> _ar = {
   'weather:Cloudy': 'غيوم',
   'weather:Rainy': 'مطر',
   'weather:Hot': 'حر',
+  'Decision Tree model (dt-v1), {e}% error on test data': 'موديل شجرة القرار (dt-v1)، نسبة الخطأ في الاختبار {e}%',
+  '{n} batches already expired – record them as waste': '{n} دفعات صلاحيتها خلصت – سجّلها هدر',
   'Donations received': 'تبرعات وصلت', 'Food received': 'أكل وصل', 'Nothing received yet': 'لسه موصلش حاجة',
   'No new offers right now': 'مفيش عروض جديدة دلوقتي', 'Total {qty} kg · pickup by {date}': 'الإجمالي {qty} كيلو · الاستلام قبل {date}',
   'Match score {n}%': 'مناسبة {n}%', 'driver not assigned yet': 'لسه مفيش سواق', 'Decline': 'ارفض', 'Accept': 'اقبل',

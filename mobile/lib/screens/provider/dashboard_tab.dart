@@ -153,7 +153,8 @@ class _DashboardTabState extends State<DashboardTab> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('$_greeting${isAr ? '،' : ','} ${widget.profile['first_name']}', style: Theme.of(context).textTheme.headlineMedium),
           const SizedBox(height: 2),
-          Text('${(widget.branch['organization'] as Map?)?['name'] ?? ''} · ${widget.branch['name']}',
+          Text(
+              {(widget.branch['organization'] as Map?)?['name'] ?? '', widget.branch['name'] ?? ''}.where((x) => '$x'.isNotEmpty).join(' · '),
               style: const TextStyle(color: W2W.onSurfaceVariant, fontWeight: FontWeight.w600)),
           Text(_todayText(), style: const TextStyle(color: W2W.onSurfaceVariant, fontSize: 13)),
         ]),
@@ -279,7 +280,7 @@ class _DashboardTabState extends State<DashboardTab> {
       physics: const NeverScrollableScrollPhysics(),
       mainAxisSpacing: 10,
       crossAxisSpacing: 10,
-      childAspectRatio: 1.45,
+      childAspectRatio: 1.7,
       children: [
         _Kpi(
           icon: Icons.inventory_2_outlined,
@@ -351,7 +352,7 @@ class _DashboardTabState extends State<DashboardTab> {
 String _periodLabel(int days) => switch (days) { 1 => t('today'), 7 => t('last 7 days'), _ => t('last 30 days') };
 
 IconData _weatherIcon(String w) => switch (w) {
-      'Rainy' => Icons.umbrella,
+      'Rainy' => Icons.water_drop_outlined,
       'Cloudy' => Icons.cloud_outlined,
       'Hot' => Icons.local_fire_department_outlined,
       _ => Icons.wb_sunny_outlined,
@@ -540,7 +541,7 @@ class _AiActionCenter extends StatelessWidget {
         icon: Icons.restaurant_menu,
         color: W2W.primary,
         priority: 1,
-        title: tf('Prepare about {n} units tomorrow', {'n': fmt(total)}),
+        title: tf('Prepare about {n} units tomorrow', {'n': fmt(total.round())}),
         why: [
           tf('Forecast for {day}: {w}.', {'day': _weekday('${tm['date']}'), 'w': t('weather:${tm['weather']}')}),
           if (diff != 0) tf('That is {p}% {dir} than a normal sunny day without offers.', {'p': diff.abs(), 'dir': diff > 0 ? t('more') : t('less')}),
@@ -665,7 +666,7 @@ class _ForecastChartState extends State<_ForecastChart> {
                 touchTooltipData: BarTouchTooltipData(
                   getTooltipColor: (_) => W2W.onSurface,
                   getTooltipItem: (g, gi, rod, ri) => BarTooltipItem(
-                    '${_weekday('${days[g.x]['date']}')}\n${fmt(rod.toY)} ${t('units')}',
+                    '${_weekday('${days[g.x]['date']}')}\n${fmt(rod.toY.round())} ${t('units')}',
                     const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12),
                   ),
                 ),
@@ -673,7 +674,7 @@ class _ForecastChartState extends State<_ForecastChart> {
               titlesData: FlTitlesData(
                 topTitles: const AxisTitles(),
                 rightTitles: const AxisTitles(),
-                leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 36, getTitlesWidget: (v, m) => Text(fmt(v), style: const TextStyle(fontSize: 10)))),
+                leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 36, getTitlesWidget: (v, m) => v == m.max ? const SizedBox() : Text(fmt(v), style: const TextStyle(fontSize: 10)))),
                 bottomTitles: AxisTitles(
                   sideTitles: SideTitles(
                     showTitles: true,
@@ -726,7 +727,7 @@ class _ForecastChartState extends State<_ForecastChart> {
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(color: W2W.surfaceLow, borderRadius: BorderRadius.circular(10)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('${_weekday('${d['date']}')} · ${fmtDate(d['date'], year: false)} · ${fmt(total)} ${t('units')}', style: const TextStyle(fontWeight: FontWeight.w700)),
+        Text('${_weekday('${d['date']}')} · ${fmtDate(d['date'], year: false)} · ${fmt(total.round())} ${t('units')}', style: const TextStyle(fontWeight: FontWeight.w700)),
         const SizedBox(height: 4),
         Text([
           tf('Weather: {w}.', {'w': t('weather:${d['weather']}')}),
@@ -734,10 +735,10 @@ class _ForecastChartState extends State<_ForecastChart> {
           if (promos.isNotEmpty) tf('Discounts running on: {c} (raise demand).', {'c': promos.map((c) => t('$c')).join('، ')}),
         ].join(' '), style: const TextStyle(fontSize: 12)),
         const SizedBox(height: 6),
-        Wrap(spacing: 6, runSpacing: 4, children: [
-          for (final c in cats) Chip(visualDensity: VisualDensity.compact, label: Text('${t('${c['category']}')} ${fmt(n(c['qty']))}', style: const TextStyle(fontSize: 11))),
-        ]),
-        Text('${widget.forecast['model']}', style: const TextStyle(fontSize: 10, color: W2W.onSurfaceVariant)),
+        Text(cats.map((c) => '${t('${c['category']}')} ${fmt(n(c['qty']).round())}').join(' · '), style: const TextStyle(fontSize: 11, color: W2W.onSurfaceVariant)),
+        const SizedBox(height: 4),
+        Text(tf('Decision Tree model (dt-v1), {e}% error on test data', {'e': deployedForecastMape.toStringAsFixed(1)}),
+            style: const TextStyle(fontSize: 10, color: W2W.onSurfaceVariant)),
       ]),
     );
   }
@@ -791,7 +792,7 @@ class _WasteTrend extends StatelessWidget {
               titlesData: FlTitlesData(
                 topTitles: const AxisTitles(),
                 rightTitles: const AxisTitles(),
-                leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 34, getTitlesWidget: (v, m) => Text(fmt(v), style: const TextStyle(fontSize: 10)))),
+                leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 34, getTitlesWidget: (v, m) => v == m.max ? const SizedBox() : Text(fmt(v), style: const TextStyle(fontSize: 10)))),
                 bottomTitles: AxisTitles(
                   sideTitles: SideTitles(
                     showTitles: true,
@@ -912,18 +913,37 @@ class _ExpiryTimeline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final items = inv.where((i) => n(i['days_to_expiry']) <= 7).toList()..sort((a, b) => n(a['days_to_expiry']).compareTo(n(b['days_to_expiry'])));
-    if (items.isEmpty) return Card(child: ListTile(leading: const Icon(Icons.check_circle, color: W2W.primary), title: Text(t('Nothing expires in the next 7 days 👏'))));
+    final expired = inv.where((i) => n(i['days_to_expiry']) < 0).length;
+    final items = inv.where((i) => n(i['days_to_expiry']) >= 0 && n(i['days_to_expiry']) <= 7).toList()
+      ..sort((a, b) => n(a['days_to_expiry']).compareTo(n(b['days_to_expiry'])));
+    final expiredRow = expired == 0
+        ? null
+        : ListTile(
+            dense: true,
+            leading: const Icon(Icons.delete_sweep_outlined, color: W2W.error),
+            title: Text(tf('{n} batches already expired – record them as waste', {'n': expired}), style: const TextStyle(fontWeight: FontWeight.w600)),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: onTap,
+          );
+    if (items.isEmpty) {
+      return Card(
+        child: Column(children: [
+          ListTile(leading: const Icon(Icons.check_circle, color: W2W.primary), title: Text(t('Nothing expires in the next 7 days 👏'))),
+          ?expiredRow,
+        ]),
+      );
+    }
     final groups = <String, List<Json>>{};
     for (final i in items.take(10)) {
       final d = n(i['days_to_expiry']).toInt();
-      final g = d < 0 ? t('Expired') : (d == 0 ? t('Today') : (d == 1 ? t('Tomorrow') : (d <= 3 ? t('In 2–3 days') : t('This week'))));
+      final g = d == 0 ? t('Today') : (d == 1 ? t('Tomorrow') : (d <= 3 ? t('In 2–3 days') : t('This week')));
       groups.putIfAbsent(g, () => []).add(i);
     }
     return Card(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (expiredRow != null) ...[expiredRow, const Divider()],
           for (final e in groups.entries) ...[
             Text(e.key, style: TextStyle(fontWeight: FontWeight.w800, color: _groupColor(e.value.first), fontSize: 13)),
             for (final i in e.value)
