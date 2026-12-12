@@ -3,6 +3,7 @@ import '../../l10n.dart';
 import '../../data/repo.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
+import '../../data/ingredients.dart' show arabicIngredients;
 
 /// Add a new batch in as few steps as possible: pick the item, type the quantity, check the expiry, save.
 /// Batch number, received date and price are filled in for you and sit under "More details" (NFR 3 validation kept).
@@ -39,6 +40,12 @@ class _AddInventoryScreenState extends State<AddInventoryScreen> {
   }
 
   String _category(Json i) => '${(i['food_category'] as Map?)?['name'] ?? ''}';
+
+  /// Arabic words that mean this item (طماطم → Tomatoes), so the search works in both languages.
+  String _arabicNames(Json i) {
+    final name = '${i['name']}'.toLowerCase();
+    return [for (final e in arabicIngredients.entries) if (e.value.length > 2 && name.contains(e.value)) e.key].join(' ');
+  }
 
   /// A sensible default shelf life per kind of food, so most of the time the date is already right.
   int _defaultDays(Json i) {
@@ -136,7 +143,7 @@ class _AddInventoryScreenState extends State<AddInventoryScreen> {
                 optionsBuilder: (v) {
                   final q = v.text.trim().toLowerCase();
                   if (q.isEmpty) return _items;
-                  return _items.where((i) => '${i['name']} ${_category(i)} ${t(_category(i))}'.toLowerCase().contains(q));
+                  return _items.where((i) => '${i['name']} ${_category(i)} ${t(_category(i))} ${_arabicNames(i)}'.toLowerCase().contains(q));
                 },
                 displayStringForOption: (i) => '${i['name']}',
                 onSelected: _choose,

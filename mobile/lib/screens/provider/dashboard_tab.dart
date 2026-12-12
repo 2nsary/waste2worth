@@ -41,7 +41,9 @@ class DashboardTab extends StatelessWidget {
       load: _load,
       builder: (context, d, reload) {
         final inv = List<Json>.from(d['inv']);
-        final expiring = inv.where((i) => ['critical', 'warning', 'expired'].contains(i['expiry_alert'])).toList();
+        // most urgent first: expired / today, then the next days
+        final expiring = inv.where((i) => ['critical', 'warning', 'expired'].contains(i['expiry_alert'])).toList()
+          ..sort((a, b) => n(a['days_to_expiry']).compareTo(n(b['days_to_expiry'])));
         final needAction = inv.where((i) => i['expiry_alert'] == 'critical' || i['expiry_alert'] == 'expired').length;
         final inStock = inv.where((i) => i['expiry_alert'] != 'expired');
         final qty = inStock.fold<num>(0, (s, i) => s + n(i['quantity']));
@@ -56,7 +58,7 @@ class DashboardTab extends StatelessWidget {
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
           children: [
-            Text('$_greeting, ${profile['first_name']}', style: Theme.of(context).textTheme.headlineMedium),
+            Text('$_greeting${isAr ? '،' : ','} ${profile['first_name']}', style: Theme.of(context).textTheme.headlineMedium),
             Text('${(branch['organization'] as Map?)?['name'] ?? ''} · ${branch['city'] ?? ''}',
                 style: const TextStyle(color: W2W.onSurfaceVariant)),
             const SizedBox(height: 14),
