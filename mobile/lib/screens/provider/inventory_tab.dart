@@ -29,11 +29,15 @@ class _InventoryTabState extends State<InventoryTab> {
   void initState() {
     super.initState();
     widget.filterRequest?.addListener(_applyRequest);
+    Repo.changes.addListener(_onChanged);
   }
+
+  void _onChanged() => _key.currentState?.reload();
 
   @override
   void dispose() {
     widget.filterRequest?.removeListener(_applyRequest);
+    Repo.changes.removeListener(_onChanged);
     super.dispose();
   }
 
@@ -305,6 +309,7 @@ class _RecordWasteSheetState extends State<RecordWasteSheet> {
       });
       final left = n(widget.item['quantity']) - q;
       await db.from('inventory').update({'quantity': left}).eq('inventory_id', widget.item['inventory_id']);
+      Repo.changed();
       if (mounted) {
         Navigator.pop(context, tf('{q} of {item} recorded as waste – {left} left', {
           'q': qtyText(q, widget.item['unit']), 'item': widget.item['food_item'], 'left': qtyText(left, widget.item['unit'])}));

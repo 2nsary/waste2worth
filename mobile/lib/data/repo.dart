@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'package:material_ui/material_ui.dart' show ValueNotifier;
+import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 SupabaseClient get db => Supabase.instance.client;
@@ -8,6 +11,11 @@ num n(dynamic v) => v is num ? v : num.tryParse('${v ?? 0}') ?? 0;
 
 /// All database access for the app lives here (one place to change queries).
 class Repo {
+  /// Bumped after every successful change (stock, waste, donation, discount…).
+  /// Screens that show numbers listen to it and reload, so the dashboard is always up to date.
+  static final changes = ValueNotifier<int>(0);
+  static void changed() => changes.value++;
+
   // ---------------- auth / profile ----------------
   static String? get uid => db.auth.currentUser?.id;
 
@@ -91,7 +99,10 @@ class Repo {
   static Future<List<Json>> foodItems() =>
       db.from('food_item').select('*, food_category(name)').order('name');
 
-  static Future<void> addInventory(Json data) => db.from('inventory').insert(data);
+  static Future<void> addInventory(Json data) async {
+    await db.from('inventory').insert(data);
+    changed();
+  }
 
   /// Live AI predictions per batch (database view v_inventory_ai: forecaster -> waste-risk classifier)
   static Future<Map<int, Json>> inventoryAi(int branchId) async {
@@ -102,7 +113,17 @@ class Repo {
   static Future<int> refreshForecasts() async => n(await db.rpc('refresh_forecasts', params: {'p_days': 7})).toInt();
 
   // ---------------- waste ----------------
-  static Future<void> recordWaste(Json data) => db.from('waste_record').insert(data);
+  static Future<void> recordWaste(Json data) async {
+    await db.from('waste_record').insert(data);
+    changed();
+  }
+
+  static Future<List<Json>> wasteRecords(int branchId, DateTime from) => db
+      .from('waste_record')
+      .select('*, inventory!inner(branch_id, batch_number, unit, food_item(name, food_category(name)))')
+      .eq('inventory.branch_id', branchId)
+      .gte('waste_date', from.toIso8601String().substring(0, 10))
+      .order('waste_date', ascending: false);
 
   static Future<List<Json>> recentWaste(int branchId) => db
       .from('waste_record')
@@ -129,8 +150,10 @@ class Repo {
       .inFilter('status', ['suggested', 'approved'])
       .order('end_date');
 
-  static Future<void> setDiscountStatus(int id, String status) =>
-      db.from('price_discount').update({'status': status}).eq('discount_id', id);
+  static Future<void> setDiscountStatus(int id, String status) async {
+    await db.from('price_discount').update({'status': status}).eq('discount_id', id);
+    changed();
+  }
 
   // ---------------- donations ----------------
   static const _donationSelect =
@@ -152,21 +175,30 @@ class Repo {
         .select('donation_id')
         .single();
     final id = d['donation_id'] as int;
-    await db.from('donation_item').insert(items.map((e) => {...e, 'donation_id': id}).toList());
+    try {
+      await db.from('donation_item').insert(items.map((e) => {...e, 'donation_id': id}).toList());
+    } catch (_) {
+      // an item was refused (expired, not enough stock…): don't leave an empty donation behind
+      await db.from('donation').delete().eq('donation_id', id);
+      rethrow;
+    }
+    changed();
     return id;
   }
 
   static Future<List<Json>> matchCharities(int donationId) =>
       db.rpc('match_charities', params: {'p_donation_id': donationId}).then((v) => List<Json>.from(v as List));
 
-  static Future<void> allocate({required int donationId, required int charityId, required num quantity, num? score}) =>
-      db.from('donation_allocation').insert({
-        'donation_id': donationId,
-        'charity_id': charityId,
-        'quantity': quantity,
-        'match_score': score,
-        'status': 'proposed',
-      });
+  static Future<void> allocate({required int donationId, required int charityId, required num quantity, num? score}) async {
+    await db.from('donation_allocation').insert({
+      'donation_id': donationId,
+      'charity_id': charityId,
+      'quantity': quantity,
+      'match_score': score,
+      'status': 'proposed',
+    });
+    changed();
+  }
 
   static Future<List<Json>> charities() => db.from('charity_profile').select().order('name');
 
@@ -185,6 +217,7 @@ class Repo {
     final rows = await db.from('donation_allocation').update({'status': status}).eq('allocation_id', allocationId).select('allocation_id');
     // Row Level Security silently skips the update when the charity is not verified / active yet
     if ((rows as List).isEmpty) throw Exception('NOT_VERIFIED');
+    changed();
   }
 
   static Future<void> updateCharity(int id, Json data) => db.from('charity_profile').update(data).eq('charity_id', id);
@@ -243,7 +276,51 @@ class Repo {
   static Future<List<Json>> notifications() =>
       db.from('notification').select().eq('user_id', uid!).order('created_at', ascending: false).limit(50);
 
-  static Future<void> markRead(int id) => db.from('notification').update({'is_read': true}).eq('notification_id', id);
+  static Future<void> markRead(int id) async {
+    await db.from('notification').update({'is_read': true}).eq('notification_id', id);
+    changed();
+  }
+
+  static Future<int> unreadCount() async {
+    if (uid == null) return 0;
+    final r = await db.from('notification').select('notification_id').eq('user_id', uid!).eq('is_read', false);
+    return (r as List).length;
+  }
+
+  // ---------------- dashboard ----------------
+  /// Everything the home dashboard shows for one branch and period (1, 7 or 30 days) – one call.
+  static Future<Json> dashboard(int branchId, int days) async =>
+      Json.from(await db.rpc('dashboard_summary', params: {'p_branch': branchId, 'p_days': days}) as Map);
+
+  /// 7-day demand forecast from the deployed model, using the real weather forecast and approved discounts.
+  static Future<Json> forecastWeek(int branchId, List<String>? weather) async =>
+      Json.from(await db.rpc('forecast_week', params: {'p_branch': branchId, 'p_weather': weather}) as Map);
+
+  /// Free 7-day weather forecast (Open-Meteo, no key) mapped to the model's weather values.
+  /// Returns null when offline – the forecast then assumes a normal sunny day.
+  static Future<List<Json>?> weather(num? lat, num? lng) async {
+    if (lat == null || lng == null) return null;
+    try {
+      final r = await http
+          .get(Uri.parse('https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lng'
+              '&daily=weathercode,temperature_2m_max&timezone=Africa%2FCairo&forecast_days=7'))
+          .timeout(const Duration(seconds: 6));
+      final d = (jsonDecode(r.body) as Map)['daily'] as Map;
+      final codes = List.from(d['weathercode']), temps = List.from(d['temperature_2m_max']);
+      return [
+        for (var i = 0; i < codes.length; i++)
+          {
+            'date': d['time'][i],
+            'temp': n(temps[i]),
+            'weather': n(temps[i]) >= 32
+                ? 'Hot'
+                : (n(codes[i]) >= 51 ? 'Rainy' : (n(codes[i]) >= 2 ? 'Cloudy' : 'Sunny')),
+          }
+      ];
+    } catch (_) {
+      return null;
+    }
+  }
 
   static Future<void> updateProfile(Json data) => db.from('app_user').update(data).eq('user_id', uid!);
 

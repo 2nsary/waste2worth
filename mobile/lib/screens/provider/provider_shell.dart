@@ -88,9 +88,23 @@ class _ProviderShellState extends State<ProviderShell> {
                   icon: const Icon(Icons.soup_kitchen_outlined),
                   onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChefScreen(canUseInventory: true))),
                 ),
-                IconButton(
-                  icon: const Icon(Icons.notifications_outlined),
-                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen())),
+                ValueListenableBuilder<int>(
+                  valueListenable: Repo.changes,
+                  builder: (context, _, _) => FutureBuilder<int>(
+                    future: Repo.unreadCount(),
+                    builder: (context, snap) => IconButton(
+                      tooltip: t('Notifications'),
+                      icon: Badge(
+                        isLabelVisible: (snap.data ?? 0) > 0,
+                        label: Text('${snap.data ?? 0}'),
+                        child: const Icon(Icons.notifications_outlined),
+                      ),
+                      onPressed: () async {
+                        await Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen()));
+                        Repo.changed();
+                      },
+                    ),
+                  ),
                 ),
               ],
             ),
