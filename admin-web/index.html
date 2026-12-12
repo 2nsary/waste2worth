@@ -31,13 +31,6 @@
   .icon { width:42px; height:42px; border-radius:12px; background:var(--low); display:grid; place-items:center; font-size:22px; }
   footer { padding:24px 6vw; color:var(--muted); font-size:13px; border-top:1px solid #dcefe7; }
 
-  .btn.play { background:var(--tertiary); color:#fff; display:inline-flex; align-items:center; gap:10px; border:0; cursor:pointer; font:inherit; font-weight:700; font-size:16px; }
-  .btn.play svg.i { width:20px; height:20px; fill:#fff; stroke:#fff; }
-  .hero-media { position:relative; justify-self:center; }
-  .hero-media .playbadge { position:absolute; inset-inline-end:6%; bottom:10%; display:flex; align-items:center; gap:10px; background:#fff; border:1px solid #dcefe7; border-radius:999px; padding:10px 18px 10px 10px; box-shadow:0 12px 30px rgba(21,106,92,.18); cursor:pointer; font:inherit; font-weight:700; color:var(--on); }
-  .playbadge span.dot { width:42px; height:42px; border-radius:50%; background:var(--primary); display:grid; place-items:center; animation:pulse 2s infinite; }
-  .playbadge svg.i { width:18px; height:18px; fill:#fff; stroke:#fff; }
-  @keyframes pulse { 0%{box-shadow:0 0 0 0 rgba(21,106,92,.45)} 70%{box-shadow:0 0 0 14px rgba(21,106,92,0)} 100%{box-shadow:0 0 0 0 rgba(21,106,92,0)} }
   .watch { margin:10px 6vw 50px; background:linear-gradient(135deg,#0f5a4d,#156a5c 55%,#1f8a76); color:#fff; border-radius:28px; padding:40px; display:grid; grid-template-columns:minmax(0,360px) minmax(0,1fr); gap:40px; align-items:center; scroll-margin-top:20px; }
   .phone { position:relative; background:#0e2b24; border-radius:40px; padding:10px; box-shadow:0 30px 60px rgba(0,0,0,.3); }
   .phone video { display:block; width:100%; aspect-ratio:9/16; border-radius:32px; background:#0a1a17; }
@@ -68,12 +61,8 @@
     <a class="btn primary" href="app/">Open the app</a>
     <a class="btn ghost" href="admin/">Admin dashboard</a>
     <a class="btn ghost" href="https://github.com/2nsary/waste2worth/releases/tag/apk-latest">Download Android APK</a>
-    <button class="btn play" onclick="watchVideo()"><svg class="i"><use href="#i-play"/></svg>Watch the app in 5 minutes</button>
   </div>
-  <div class="hero-media">
-    <img src="logo.png" alt="Waste2Worth logo">
-    <button class="playbadge" onclick="watchVideo()" aria-label="Watch the video"><span class="dot"><svg class="i"><use href="#i-play"/></svg></span>Watch the video</button>
-  </div>
+  <img src="logo.png" alt="Waste2Worth logo">
 </section>
 <section class="watch" id="video">
   <div class="phone"><video id="w2wVideo" controls playsinline preload="metadata" poster="media/video-poster.jpg"><source src="media/waste2worth-video.mp4" type="video/mp4"></video></div>
@@ -104,7 +93,6 @@ document.getElementById('chapters').addEventListener('click', (e) => { const b =
 document.getElementById('speed').addEventListener('click', (e) => { const b = e.target.closest('button[data-r]'); if (!b) return; rate = +b.dataset.r; vid.playbackRate = rate; document.querySelectorAll('#speed button').forEach((x) => x.classList.toggle('on', x === b)); });
 vid.addEventListener('play', () => { vid.playbackRate = rate; });
 vid.addEventListener('timeupdate', () => { let k = 0; CH.forEach(([t], i) => { if (vid.currentTime >= t - .2) k = i; }); document.querySelectorAll('#chapters button').forEach((b, i) => b.classList.toggle('on', i === k)); });
-function watchVideo() { document.getElementById('video').scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => vid.play().catch(() => {}), 450); }
 </script>
 <script src="i18n.js"></script>
 <script>translateDom();</script>
