@@ -76,10 +76,10 @@ Legend: `[x]` done · `[ ]` not done yet. Every finished item gets ticked and co
 - [ ] Demo accounts for each role
 
 ## 8. Results & Phase 3 Report (`docs/phase3/`)  — Sun
-- [ ] Results: model metrics vs objectives, survey findings, testing results
+- [x] Results: model metrics vs objectives, survey findings, testing results
 - [x] Screenshots of the running app and dashboard
 - [x] Motion graphics ad in Egyptian Arabic (9:16, 37 s) → `docs/phase3/ad/`
-- [ ] Phase 3 report + presentation
+- [x] Phase 3 report (presentation dropped by the team)
 - [ ] Final README with run instructions
 
 ---
