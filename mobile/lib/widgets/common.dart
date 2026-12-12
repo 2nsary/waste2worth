@@ -2,37 +2,72 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n.dart';
 import 'package:intl/intl.dart';
 import '../theme.dart';
+import '../data/repo.dart' show n;
 
 final _num = NumberFormat('#,##0.#');
 String fmt(num? v) => _num.format(v ?? 0);
-String fmtDate(dynamic v) {
+const _arMonths = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+
+/// "12 Dec 2026" in English, "12 ديسمبر 2026" in Arabic (western digits in both, so numbers read the same).
+String fmtDate(dynamic v, {bool year = true}) {
   if (v == null) return '-';
-  final d = DateTime.tryParse('$v');
-  return d == null ? '$v' : DateFormat('d MMM yyyy').format(d.toLocal());
+  final d = DateTime.tryParse('$v')?.toLocal();
+  if (d == null) return '$v';
+  if (isAr) return '${d.day} ${_arMonths[d.month - 1]}${year ? ' ${d.year}' : ''}';
+  return DateFormat(year ? 'd MMM yyyy' : 'd MMM').format(d);
 }
 
 String fmtDateTime(dynamic v) {
   if (v == null) return '-';
-  final d = DateTime.tryParse('$v');
-  return d == null ? '$v' : DateFormat('d MMM, HH:mm').format(d.toLocal());
+  final d = DateTime.tryParse('$v')?.toLocal();
+  if (d == null) return '$v';
+  final hm = DateFormat('HH:mm').format(d);
+  return isAr ? '${d.day} ${_arMonths[d.month - 1]}، $hm' : DateFormat('d MMM, HH:mm').format(d);
 }
+
+/// Unit shown to the user: kg → كيلو, meal → وجبة …
+String unitLabel(dynamic u) => t('unit:${u ?? ''}') == 'unit:${u ?? ''}' ? '${u ?? ''}' : t('unit:$u');
+
+/// "8 kg" / "8 كيلو"
+String qtyText(dynamic q, dynamic unit) => '${fmt(n(q))} ${unitLabel(unit)}';
 
 String pretty(String? s) => s == null || s.isEmpty ? '-' : t((s[0].toUpperCase() + s.substring(1)).replaceAll('_', ' '));
 
+/// Short result message after an action. Green with a tick for success, red with the reason for errors.
 void toast(BuildContext context, String msg, {bool error = false}) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(
-      content: Text(msg),
+      content: Row(children: [
+        Icon(error ? Icons.error_outline : Icons.check_circle_outline, color: Colors.white, size: 20),
+        const SizedBox(width: 10),
+        Expanded(child: Text(msg)),
+      ]),
       backgroundColor: error ? W2W.error : W2W.primary,
-      behavior: SnackBarBehavior.floating,
+      duration: Duration(seconds: error ? 5 : 3),
     ));
 }
 
+/// Turns database / network errors into a sentence that says what went wrong and how to fix it.
 String errorText(Object e) {
   final s = e.toString();
-  final m = RegExp(r'message: ([^,]+)').firstMatch(s);
-  return m?.group(1) ?? s.replaceFirst('Exception: ', '');
+  final raw = RegExp(r'message: ([^,]+(?:,[^:]+)?)(?:, code|, details|\)$)').firstMatch(s)?.group(1) ??
+      RegExp(r'message: ([^,]+)').firstMatch(s)?.group(1) ??
+      s.replaceFirst('Exception: ', '');
+  RegExpMatch? m;
+  if ((m = RegExp(r'Only ([\d.]+) left in this batch').firstMatch(raw)) != null) {
+    return tf('Only {n} left in this batch – the rest is already in other donations. Lower the quantity.', {'n': fmt(num.parse(m!.group(1)!))});
+  }
+  if (raw.contains('Expired food cannot be donated')) return t('This food has expired, so it cannot be donated. Record it as waste instead.');
+  if (raw.contains('before the pickup deadline')) return t('This batch expires before the pickup time. Choose a shorter pickup time.');
+  if (raw.contains('more than the stock')) return t('The quantity is more than what is in stock. Lower it.');
+  if (raw.contains('Pickup needs a passed food safety check')) return t('Record a food-safety check that passes before pickup.');
+  if (raw.contains('Invalid login credentials')) return t('Wrong email or password. Check them and try again.');
+  if (raw.contains('Failed host lookup') || raw.contains('SocketException') || raw.contains('Failed to fetch')) {
+    return t('No internet connection. Check your connection and try again.');
+  }
+  if (raw.contains('violates check constraint')) return t('Some values are not valid. Check the numbers and dates.');
+  return raw;
 }
 
 /// Loads data with a FutureBuilder, shows loading / error / content and supports pull-to-refresh.
@@ -48,6 +83,8 @@ class AsyncView<T> extends StatefulWidget {
 
 class AsyncViewState<T> extends State<AsyncView<T>> {
   late Future<T> _future = widget.load();
+  T? _last;
+  bool _hasLast = false;
 
   Future<void> reload() async {
     final f = widget.load();
@@ -60,10 +97,15 @@ class AsyncViewState<T> extends State<AsyncView<T>> {
     return FutureBuilder<T>(
       future: _future,
       builder: (context, snap) {
-        if (snap.connectionState != ConnectionState.done) {
+        final loading = snap.connectionState != ConnectionState.done;
+        if (!loading && snap.hasData) {
+          _last = snap.data;
+          _hasLast = true;
+        }
+        if (loading && !_hasLast) {
           return const Center(child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator()));
         }
-        if (snap.hasError) {
+        if (!loading && snap.hasError) {
           return EmptyState(
             icon: Icons.cloud_off,
             title: t('Could not load data'),
@@ -71,7 +113,14 @@ class AsyncViewState<T> extends State<AsyncView<T>> {
             action: TextButton(onPressed: reload, child: Text(t('Try again'))),
           );
         }
-        return RefreshIndicator(onRefresh: reload, child: widget.builder(context, snap.data as T, reload));
+        // While refreshing, the old content stays on screen (same scroll position) with a thin progress bar on top.
+        return Stack(children: [
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 250),
+            child: RefreshIndicator(onRefresh: reload, child: widget.builder(context, _last as T, reload)),
+          ),
+          if (loading) const Positioned(left: 0, right: 0, top: 0, child: LinearProgressIndicator(minHeight: 2)),
+        ]);
       },
     );
   }

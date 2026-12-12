@@ -77,6 +77,45 @@ ThemeData buildTheme({bool arabic = false}) {
       indicatorColor: W2W.secondaryContainer,
       labelTextStyle: WidgetStatePropertyAll((arabic ? GoogleFonts.cairo : GoogleFonts.plusJakartaSans)(fontSize: 12, fontWeight: FontWeight.w600)),
     ),
-    chipTheme: const ChipThemeData(side: BorderSide.none),
+    // One button family: dark green = the main decision, light green = secondary, outline = optional.
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(0, 48),
+        foregroundColor: W2W.primary,
+        side: const BorderSide(color: W2W.primary),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        textStyle: (arabic ? GoogleFonts.cairo : GoogleFonts.plusJakartaSans)(fontSize: 15, fontWeight: FontWeight.w600),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(foregroundColor: W2W.primary, textStyle: (arabic ? GoogleFonts.cairo : GoogleFonts.plusJakartaSans)(fontWeight: FontWeight.w600)),
+    ),
+    floatingActionButtonTheme: const FloatingActionButtonThemeData(
+      backgroundColor: W2W.primary,
+      foregroundColor: Colors.white,
+      shape: StadiumBorder(),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      contentTextStyle: (arabic ? GoogleFonts.cairo : GoogleFonts.plusJakartaSans)(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white),
+    ),
+    chipTheme: ChipThemeData(
+      side: BorderSide.none,
+      backgroundColor: W2W.surfaceLow,
+      selectedColor: W2W.secondaryContainer,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+    ),
+    dividerTheme: const DividerThemeData(color: Color(0xFFDCEFE7), space: 1),
+    expansionTileTheme: const ExpansionTileThemeData(shape: Border(), collapsedShape: Border()),
+    // Light, quick transitions between screens on every platform (web included).
+    pageTransitionsTheme: const PageTransitionsTheme(builders: {
+      TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+      TargetPlatform.iOS: FadeForwardsPageTransitionsBuilder(),
+      TargetPlatform.linux: FadeForwardsPageTransitionsBuilder(),
+      TargetPlatform.macOS: FadeForwardsPageTransitionsBuilder(),
+      TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
+      TargetPlatform.fuchsia: FadeForwardsPageTransitionsBuilder(),
+    }),
   );
 }

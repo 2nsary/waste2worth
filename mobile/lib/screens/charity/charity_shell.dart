@@ -112,7 +112,7 @@ class _Offers extends StatelessWidget {
               Row(children: [
                 Expanded(child: StatCard(icon: Icons.inventory, value: '${all.where((a) => a['status'] == 'completed').length}', label: t('Donations received'))),
                 const SizedBox(width: 12),
-                Expanded(child: StatCard(icon: Icons.scale, value: '${fmt(received)} kg', label: t('Food received'), color: W2W.tertiary)),
+                Expanded(child: StatCard(icon: Icons.scale, value: '${fmt(received)} ${t('kg')}', label: t('Food received'), color: W2W.tertiary)),
               ]),
             ],
             const SizedBox(height: 12),
@@ -154,7 +154,7 @@ class _OfferCard extends StatelessWidget {
           Text('${b['street'] ?? ''}, ${b['city'] ?? ''}', style: const TextStyle(color: W2W.onSurfaceVariant)),
           const SizedBox(height: 8),
           for (final i in items)
-            Text('• ${((i['inventory'] as Map?)?['food_item'] as Map?)?['name'] ?? ''} — ${fmt(n(i['quantity']))} ${i['unit']}'),
+            Text('• ${((i['inventory'] as Map?)?['food_item'] as Map?)?['name'] ?? ''} — ${qtyText(i['quantity'], i['unit'])}'),
           const SizedBox(height: 6),
           Text(tf('Total {qty} kg · pickup by {date}', {'qty': fmt(n(a['quantity'])), 'date': fmtDateTime(d['pickup_deadline'])}), style: const TextStyle(fontWeight: FontWeight.w600)),
           if (a['match_score'] != null) Text(tf('Match score {n}%', {'n': fmt(n(a['match_score']))}), style: const TextStyle(color: W2W.primary, fontSize: 13)),

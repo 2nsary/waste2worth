@@ -52,7 +52,7 @@ class _WasteAnalysis extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           children: [
             Row(children: [
-              Expanded(child: StatCard(icon: Icons.delete_outline, value: '${fmt(total)} kg', label: tf('Last {n} records', {'n': rows.length}), color: W2W.error)),
+              Expanded(child: StatCard(icon: Icons.delete_outline, value: '${fmt(total)} ${t('kg')}', label: tf('Last {n} records', {'n': rows.length}), color: W2W.error)),
               const SizedBox(width: 12),
               Expanded(
                 child: StatCard(
@@ -97,7 +97,7 @@ class _WasteAnalysis extends StatelessWidget {
                               Container(width: 10, height: 10, color: _palette[i % _palette.length]),
                               const SizedBox(width: 6),
                               Expanded(child: Text(pretty(e.key), style: const TextStyle(fontSize: 13))),
-                              Text('${fmt(e.value)} kg', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                              Text('${fmt(e.value)} ${t('kg')}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                             ]),
                           ),
                       ]),
@@ -113,7 +113,7 @@ class _WasteAnalysis extends StatelessWidget {
                   leading: CategoryIcon((((r['inventory'] as Map)['food_item'] as Map)['food_category'] as Map)['name']),
                   title: Text('${((r['inventory'] as Map)['food_item'] as Map)['name']}'),
                   subtitle: Text('${fmtDate(r['waste_date'])} · ${pretty(r['waste_reason'])}'),
-                  trailing: Text('${fmt(n(r['quantity']))} ${(r['inventory'] as Map)['unit']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                  trailing: Text(qtyText(r['quantity'], (r['inventory'] as Map)['unit']), style: const TextStyle(fontWeight: FontWeight.w700)),
                 ),
               ),
           ],
@@ -334,7 +334,7 @@ class _DiscountsState extends State<_Discounts> {
                     StatusChip('-${fmt(n(r['percentage']))}%', color: W2W.tertiary),
                   ]),
                   const SizedBox(height: 4),
-                  Text('#${(r['inventory'] as Map)['batch_number']} · ${fmt(n((r['inventory'] as Map)['quantity']))} ${(r['inventory'] as Map)['unit']} · '
+                  Text('#${(r['inventory'] as Map)['batch_number']} · ${qtyText((r['inventory'] as Map)['quantity'], (r['inventory'] as Map)['unit'])} · '
                       '${tf('expires {date}', {'date': fmtDate((r['inventory'] as Map)['expiry_date'])})}',
                       style: const TextStyle(color: W2W.onSurfaceVariant, fontSize: 13)),
                   const SizedBox(height: 8),

@@ -1,7 +1,6 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../l10n.dart';
-import 'package:intl/intl.dart';
 import '../../config.dart';
 import '../../data/repo.dart';
 import '../../theme.dart';
@@ -11,10 +10,11 @@ import '../common/chef_screen.dart';
 
 /// Internal dashboard: insights for the user inside the app (Phase 3 whiteboard).
 class DashboardTab extends StatelessWidget {
-  const DashboardTab({super.key, required this.profile, required this.branch, required this.onNavigate});
+  const DashboardTab({super.key, required this.profile, required this.branch, required this.onNavigate, required this.onNeedsAction});
   final Json profile;
   final Json branch;
   final ValueChanged<int> onNavigate;
+  final VoidCallback onNeedsAction;
 
   Future<Map<String, dynamic>> _load() async {
     final id = branch['branch_id'] as int;
@@ -42,57 +42,57 @@ class DashboardTab extends StatelessWidget {
       builder: (context, d, reload) {
         final inv = List<Json>.from(d['inv']);
         final expiring = inv.where((i) => ['critical', 'warning', 'expired'].contains(i['expiry_alert'])).toList();
+        final needAction = inv.where((i) => i['expiry_alert'] == 'critical' || i['expiry_alert'] == 'expired').length;
         final inStock = inv.where((i) => i['expiry_alert'] != 'expired');
         final qty = inStock.fold<num>(0, (s, i) => s + n(i['quantity']));
+        final months = List<Json>.from(d['month']);
+        final now = DateTime.now();
+        final thisMonth = months.where((m) {
+          final dt = DateTime.tryParse('${m['month']}');
+          return dt != null && dt.year == now.year && dt.month == now.month;
+        }).fold<num>(0, (s, m) => s + n(m['wasted_kg']));
         final spikes = List<Json>.from(d['spikes']).where((s) => s['branch_id'] == branch['branch_id']).toList();
         final kpis = d['kpis'] as Json;
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
           children: [
-            Text('$_greeting, ${profile['first_name']} 🌱', style: Theme.of(context).textTheme.headlineMedium),
+            Text('$_greeting, ${profile['first_name']}', style: Theme.of(context).textTheme.headlineMedium),
             Text('${(branch['organization'] as Map?)?['name'] ?? ''} · ${branch['city'] ?? ''}',
                 style: const TextStyle(color: W2W.onSurfaceVariant)),
-            if (spikes.isNotEmpty) ...[
-              const SizedBox(height: 14),
-              Card(
-                color: W2W.errorContainer,
-                child: ListTile(
-                  leading: const Icon(Icons.warning_amber_rounded, color: W2W.error),
-                  title: Text(t('Unusual waste spike'), style: TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: Text(tf('{kg} kg wasted on {date} (normal limit {limit} kg). Check storage & preparation.', {
-                    'kg': fmt(n(spikes.first['wasted'])), 'date': fmtDate(spikes.first['waste_date']), 'limit': fmt(n(spikes.first['threshold']))})),
-                ),
+            const SizedBox(height: 14),
+            // the three numbers that matter every day
+            Row(children: [
+              Expanded(child: _BigNumber(value: '${inStock.length}', label: t('Batches in stock'), icon: Icons.inventory_2_outlined)),
+              const SizedBox(width: 10),
+              Expanded(child: _BigNumber(value: fmt(qty), unit: t('kg'), label: t('Available quantity'), icon: Icons.scale_outlined)),
+              const SizedBox(width: 10),
+              Expanded(child: _BigNumber(value: fmt(thisMonth), unit: t('kg'), label: t('Wasted this month'), icon: Icons.delete_outline)),
+            ]),
+            // one short alert with a direct way to act
+            if (needAction > 0 || spikes.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              _ActionBanner(
+                text: needAction > 0
+                    ? tf('{n} batches expire today or have expired', {'n': needAction})
+                    : tf('Waste was unusually high on {date}', {'date': fmtDate(spikes.first['waste_date'], year: false)}),
+                detail: spikes.isNotEmpty && needAction > 0
+                    ? tf('Waste was unusually high on {date}', {'date': fmtDate(spikes.first['waste_date'], year: false)})
+                    : null,
+                button: needAction > 0 ? t('Take action') : t('View reports'),
+                onTap: needAction > 0 ? onNeedsAction : () => onNavigate(3),
               ),
             ],
-            const SizedBox(height: 14),
-            GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: 1.35,
-              children: [
-                StatCard(icon: Icons.inventory_2_outlined, value: '${inStock.length}', label: t('Batches in stock')),
-                StatCard(icon: Icons.scale_outlined, value: '${fmt(qty)} kg', label: t('Available quantity'), badge: t('Active')),
-                StatCard(icon: Icons.warning_amber_rounded, value: '${expiring.length}', label: t('Expiring soon'),
-                    badge: expiring.isEmpty ? null : t('Urgent'), color: W2W.error),
-                StatCard(icon: Icons.auto_awesome, value: '${(d['ai'] as Map).values.where((a) => a['ai_waste_risk'] == 'High').length}',
-                    label: t('High AI waste risk'), color: W2W.tertiary),
-              ],
-            ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             Row(children: [
-              _quick(context, Icons.inventory_2_outlined, t('Inventory'), () => onNavigate(1)),
-              _quick(context, Icons.add_circle, t('Add stock'), () async {
+              _quick(context, Icons.add, t('Add stock'), () async {
                 await Navigator.push(context, MaterialPageRoute(builder: (_) => AddInventoryScreen(branch: branch)));
                 reload();
               }, filled: true),
               _quick(context, Icons.volunteer_activism_outlined, t('Donate'), () => onNavigate(2)),
-              _quick(context, Icons.insights_outlined, t('Reports'), () => onNavigate(3)),
+              _quick(context, Icons.delete_outline, t('Record waste'), () => onNavigate(1)),
               _quick(context, Icons.soup_kitchen_outlined, t('Ask the chef'), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChefScreen(canUseInventory: true)))),
             ]),
-            SectionTitle(t('Expiry alerts'), trailing: TextButton(onPressed: () => onNavigate(1), child: Text(t('View all')))),
+            SectionTitle(t('Use these first'), trailing: TextButton(onPressed: () => onNavigate(1), child: Text(t('View all')))),
             if (expiring.isEmpty)
               Card(child: ListTile(leading: Icon(Icons.check_circle, color: W2W.primary), title: Text(t('Nothing is close to expiry 👏'))))
             else
@@ -102,9 +102,10 @@ class DashboardTab extends StatelessWidget {
                     ListTile(
                       leading: CategoryIcon(i['category']),
                       title: Text('${i['food_item']}', style: const TextStyle(fontWeight: FontWeight.w600)),
-                      subtitle: Text('${i['batch_number']} · ${fmt(n(i['quantity']))} ${i['unit']}'),
+                      subtitle: Text('${qtyText(i['quantity'], i['unit'])} · ${fmtDate(i['expiry_date'], year: false)}'),
+                      onTap: () => onNavigate(1),
                       trailing: StatusChip(
-                        n(i['days_to_expiry']) < 0 ? t('Expired') : '${i['days_to_expiry']} days left',
+                        n(i['days_to_expiry']) < 0 ? t('Expired') : (n(i['days_to_expiry']) == 0 ? t('Expires today') : tf('{n} days left', {'n': i['days_to_expiry']})),
                         color: i['expiry_alert'] == 'warning' ? W2W.tertiary : W2W.error,
                       ),
                     ),
@@ -184,6 +185,65 @@ class DashboardTab extends StatelessWidget {
   }
 }
 
+class _BigNumber extends StatelessWidget {
+  const _BigNumber({required this.value, required this.label, required this.icon, this.unit});
+  final String value;
+  final String? unit;
+  final String label;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Card(
+        color: W2W.surfaceLow,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(icon, color: W2W.primary, size: 20),
+            const SizedBox(height: 8),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text.rich(TextSpan(children: [
+                TextSpan(text: value, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: W2W.onSurface)),
+                if (unit != null) TextSpan(text: ' $unit', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: W2W.onSurfaceVariant)),
+              ])),
+            ),
+            Text(label, maxLines: 2, style: const TextStyle(fontSize: 12, color: W2W.onSurfaceVariant)),
+          ]),
+        ),
+      );
+}
+
+class _ActionBanner extends StatelessWidget {
+  const _ActionBanner({required this.text, required this.button, required this.onTap, this.detail});
+  final String text;
+  final String? detail;
+  final String button;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 8, 10),
+        decoration: BoxDecoration(color: W2W.errorContainer, borderRadius: BorderRadius.circular(14)),
+        child: Row(children: [
+          const Icon(Icons.warning_amber_rounded, color: W2W.error),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(text, style: const TextStyle(fontWeight: FontWeight.w700)),
+              if (detail != null) Text(detail!, style: const TextStyle(fontSize: 12, color: W2W.onSurfaceVariant)),
+            ]),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: W2W.error, minimumSize: const Size(0, 40), padding: const EdgeInsets.symmetric(horizontal: 14)),
+            onPressed: onTap,
+            child: Text(button),
+          ),
+        ]),
+      );
+}
+
 class _WasteTrendChart extends StatelessWidget {
   const _WasteTrendChart({required this.rows});
   final List<Json> rows;
@@ -215,7 +275,7 @@ class _WasteTrendChart extends StatelessWidget {
                   getTitlesWidget: (v, m) {
                     final i = v.toInt();
                     if (i < 0 || i >= rows.length) return const SizedBox();
-                    return Text(DateFormat('MMM').format(DateTime.parse(rows[i]['month'])), style: const TextStyle(fontSize: 11));
+                    return Text(fmtDate(rows[i]['month'], year: false).split(' ').last, style: const TextStyle(fontSize: 11));
                   },
                 ),
               ),
@@ -268,7 +328,7 @@ class _CategoryBars extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                SizedBox(width: 64, child: Text('${fmt(e.value)} kg', textAlign: TextAlign.end, style: const TextStyle(fontSize: 12))),
+                SizedBox(width: 72, child: Text('${fmt(e.value)} ${t('kg')}', textAlign: TextAlign.end, style: const TextStyle(fontSize: 12))),
               ]),
             ),
         ]),

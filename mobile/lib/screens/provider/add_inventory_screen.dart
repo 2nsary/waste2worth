@@ -4,7 +4,8 @@ import '../../data/repo.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
 
-/// Add a new batch to inventory with full validation (NFR 3).
+/// Add a new batch in as few steps as possible: pick the item, type the quantity, check the expiry, save.
+/// Batch number, received date and price are filled in for you and sit under "More details" (NFR 3 validation kept).
 class AddInventoryScreen extends StatefulWidget {
   const AddInventoryScreen({super.key, required this.branch});
   final Json branch;
@@ -19,15 +20,45 @@ class _AddInventoryScreenState extends State<AddInventoryScreen> {
   Json? _item;
   final _qty = TextEditingController();
   final _price = TextEditingController();
-  final _batch = TextEditingController(text: 'B-${DateTime.now().millisecondsSinceEpoch % 1000000}');
+  final _batch = TextEditingController(text: _newBatch());
+  final _search = TextEditingController();
+  final _focus = FocusNode();
   DateTime _received = DateTime.now();
   DateTime _expiry = DateTime.now().add(const Duration(days: 5));
   bool _busy = false;
+  int _added = 0;
+
+  static String _newBatch() => 'B-${DateTime.now().millisecondsSinceEpoch % 1000000}';
 
   @override
   void initState() {
     super.initState();
-    Repo.foodItems().then((v) => setState(() => _items = v));
+    Repo.foodItems().then((v) {
+      if (mounted) setState(() => _items = v);
+    });
+  }
+
+  String _category(Json i) => '${(i['food_category'] as Map?)?['name'] ?? ''}';
+
+  /// A sensible default shelf life per kind of food, so most of the time the date is already right.
+  int _defaultDays(Json i) {
+    if (i['storage_requirements'] == 'frozen') return 30;
+    return switch (_category(i)) {
+      'Prepared Food' => 1,
+      'Bakery' => 2,
+      'Meat' => 3,
+      'Dairy' || 'Vegetables' => 5,
+      'Fruits' => 7,
+      _ => 5,
+    };
+  }
+
+  void _choose(Json i) {
+    setState(() {
+      _item = i;
+      _search.text = '${i['name']}';
+      _expiry = DateUtils.dateOnly(_received).add(Duration(days: _defaultDays(i)));
+    });
   }
 
   Future<void> _pick(bool expiry) async {
@@ -40,23 +71,38 @@ class _AddInventoryScreenState extends State<AddInventoryScreen> {
     if (d != null) setState(() => expiry ? _expiry = d : _received = d);
   }
 
-  Future<void> _save() async {
+  Future<void> _save({bool another = false}) async {
+    if (_item == null) return toast(context, t('Choose the food item first – start typing its name.'), error: true);
     if (!_form.currentState!.validate()) return;
-    if (_expiry.isBefore(_received)) return toast(context, t('Expiry date cannot be before the received date'), error: true);
+    if (_expiry.isBefore(DateUtils.dateOnly(_received))) {
+      return toast(context, t('The expiry date is before the received date. Pick a later expiry date.'), error: true);
+    }
     setState(() => _busy = true);
+    final qty = num.parse(_qty.text);
     try {
       await Repo.addInventory({
         'branch_id': widget.branch['branch_id'],
         'food_item_id': _item!['food_item_id'],
         'batch_number': _batch.text.trim(),
-        'quantity': num.parse(_qty.text),
+        'quantity': qty,
         'unit': _item!['unit'],
         'unit_price': _price.text.isEmpty ? null : num.parse(_price.text),
         'received_date': _received.toIso8601String().substring(0, 10),
         'expiry_date': _expiry.toIso8601String().substring(0, 10),
       });
-      if (mounted) {
-        toast(context, t('Stock added'));
+      if (!mounted) return;
+      toast(context, tf('{q} of {item} added to stock', {'q': qtyText(qty, _item!['unit']), 'item': _item!['name']}));
+      _added++;
+      if (another) {
+        // keep the dates, clear the rest, ready for the next batch
+        setState(() {
+          _item = null;
+          _search.clear();
+          _qty.clear();
+          _price.clear();
+          _batch.text = _newBatch();
+        });
+      } else {
         Navigator.pop(context, true);
       }
     } catch (e) {
@@ -68,72 +114,159 @@ class _AddInventoryScreenState extends State<AddInventoryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final unit = _item == null ? '' : unitLabel(_item!['unit']);
+    final daysLeft = DateUtils.dateOnly(_expiry).difference(DateUtils.dateOnly(DateTime.now())).inDays;
     return Scaffold(
-      appBar: AppBar(title: Text(t('Add inventory'))),
-      body: Form(
-        key: _form,
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            Text(widget.branch['name'], style: const TextStyle(color: W2W.onSurfaceVariant)),
-            const SizedBox(height: 16),
-            DropdownButtonFormField<Json>(
-              initialValue: _item,
-              isExpanded: true,
-              decoration: InputDecoration(labelText: t('Food item'), prefixIcon: Icon(Icons.fastfood_outlined)),
-              items: [
-                for (final i in _items)
-                  DropdownMenuItem(value: i, child: Text('${i['name']}  ·  ${(i['food_category'] as Map)['name']}')),
-              ],
-              onChanged: (v) => setState(() => _item = v),
-              validator: (v) => v == null ? t('Choose an item') : null,
-            ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: _batch,
-              decoration: InputDecoration(labelText: t('Batch number'), prefixIcon: Icon(Icons.qr_code)),
-              validator: (v) => (v == null || v.trim().isEmpty) ? t('Required') : null,
-            ),
-            const SizedBox(height: 14),
-            Row(children: [
-              Expanded(
-                child: TextFormField(
-                  controller: _qty,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: InputDecoration(labelText: t('Quantity'), suffixText: _item?['unit'] ?? ''),
-                  validator: (v) => (num.tryParse(v ?? '') ?? 0) > 0 ? null : t('Must be > 0'),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: TextFormField(
-                  controller: _price,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: InputDecoration(labelText: t('Unit price'), suffixText: t('EGP')),
-                  validator: (v) => (v == null || v.isEmpty || (num.tryParse(v) ?? -1) >= 0) ? null : t('Invalid'),
-                ),
-              ),
-            ]),
-            const SizedBox(height: 14),
-            Row(children: [
-              Expanded(child: _dateTile(t('Received'), _received, () => _pick(false))),
-              const SizedBox(width: 12),
-              Expanded(child: _dateTile(t('Expiry'), _expiry, () => _pick(true))),
-            ]),
-            const SizedBox(height: 28),
-            FilledButton(onPressed: _busy ? null : _save, child: Text(t('Save batch'))),
-          ],
+        appBar: AppBar(
+          title: Text(t('Add stock')),
+          leading: BackButton(onPressed: () => Navigator.pop(context, _added > 0)),
         ),
-      ),
+        body: Form(
+          key: _form,
+          child: ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              Text(widget.branch['name'], style: const TextStyle(color: W2W.onSurfaceVariant)),
+              const SizedBox(height: 16),
+              // 1. item – type to search
+              _step('1', t('What did you receive?')),
+              RawAutocomplete<Json>(
+                textEditingController: _search,
+                focusNode: _focus,
+                optionsBuilder: (v) {
+                  final q = v.text.trim().toLowerCase();
+                  if (q.isEmpty) return _items;
+                  return _items.where((i) => '${i['name']} ${_category(i)} ${t(_category(i))}'.toLowerCase().contains(q));
+                },
+                displayStringForOption: (i) => '${i['name']}',
+                onSelected: _choose,
+                fieldViewBuilder: (context, controller, focus, onSubmit) {
+                  return TextField(
+                    controller: controller,
+                    focusNode: focus,
+                    decoration: InputDecoration(
+                      hintText: t('Start typing, e.g. Tomatoes'),
+                      prefixIcon: const Icon(Icons.search),
+                      suffixIcon: _item == null ? null : const Icon(Icons.check_circle, color: W2W.primary),
+                    ),
+                    onChanged: (_) {
+                      if (_item != null) setState(() => _item = null);
+                    },
+                  );
+                },
+                optionsViewBuilder: (context, onSelected, options) => Align(
+                  alignment: AlignmentDirectional.topStart,
+                  child: Material(
+                    elevation: 4,
+                    borderRadius: BorderRadius.circular(12),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 280, maxWidth: 520),
+                      child: ListView(
+                        padding: EdgeInsets.zero,
+                        shrinkWrap: true,
+                        children: [
+                          for (final i in options)
+                            ListTile(
+                              leading: CategoryIcon(_category(i)),
+                              title: Text('${i['name']}'),
+                              subtitle: Text('${t(_category(i))} · ${unitLabel(i['unit'])}'),
+                              onTap: () => onSelected(i),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+              // 2. quantity
+              _step('2', t('How much?')),
+              TextFormField(
+                controller: _qty,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                decoration: InputDecoration(hintText: '0', suffixText: unit),
+                validator: (v) => (num.tryParse(v ?? '') ?? 0) > 0 ? null : t('Enter a quantity greater than 0'),
+              ),
+              const SizedBox(height: 20),
+              // 3. expiry – suggested from the food type, one tap to change
+              _step('3', t('When does it expire?')),
+              InkWell(
+                onTap: () => _pick(true),
+                borderRadius: BorderRadius.circular(12),
+                child: InputDecorator(
+                  decoration: const InputDecoration(prefixIcon: Icon(Icons.event)),
+                  child: Row(children: [
+                    Expanded(child: Text(fmtDate(_expiry.toIso8601String()), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
+                    Text(daysLeft <= 0 ? t('Expires today') : tf('{n} days left', {'n': daysLeft}),
+                        style: const TextStyle(color: W2W.onSurfaceVariant)),
+                  ]),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(spacing: 6, runSpacing: 6, children: [
+                for (final d in [1, 3, 7, 14, 30])
+                  ChoiceChip(
+                    label: Text(d == 1 ? t('Tomorrow') : tf('{n} days', {'n': d})),
+                    selected: daysLeft == d,
+                    onSelected: (_) => setState(() => _expiry = DateUtils.dateOnly(DateTime.now()).add(Duration(days: d))),
+                  ),
+              ]),
+              const SizedBox(height: 8),
+              // optional details
+              Card(
+                child: ExpansionTile(
+                  title: Text(t('More details (optional)'), style: const TextStyle(fontWeight: FontWeight.w600)),
+                  subtitle: Text('${t('Batch number')}: ${_batch.text} · ${t('Received')}: ${fmtDate(_received.toIso8601String(), year: false)}',
+                      style: const TextStyle(fontSize: 12, color: W2W.onSurfaceVariant)),
+                  childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  children: [
+                    TextFormField(
+                      controller: _batch,
+                      decoration: InputDecoration(labelText: t('Batch number'), prefixIcon: const Icon(Icons.qr_code)),
+                      validator: (v) => (v == null || v.trim().isEmpty) ? t('Required') : null,
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: _price,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      decoration: InputDecoration(labelText: t('Unit price'), suffixText: t('EGP'), helperText: t('Used for discount suggestions')),
+                      validator: (v) => (v == null || v.isEmpty || (num.tryParse(v) ?? -1) >= 0) ? null : t('Enter a price of 0 or more'),
+                    ),
+                    const SizedBox(height: 12),
+                    InkWell(
+                      onTap: () => _pick(false),
+                      borderRadius: BorderRadius.circular(12),
+                      child: InputDecorator(
+                        decoration: InputDecoration(labelText: t('Received'), prefixIcon: const Icon(Icons.event_available)),
+                        child: Text(fmtDate(_received.toIso8601String())),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+              FilledButton(
+                onPressed: _busy ? null : () => _save(),
+                child: _busy
+                    ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
+                    : Text(t('Save batch')),
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton(onPressed: _busy ? null : () => _save(another: true), child: Text(t('Save and add another'))),
+            ],
+          ),
+        ),
     );
   }
 
-  Widget _dateTile(String label, DateTime d, VoidCallback onTap) => InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: InputDecorator(
-          decoration: InputDecoration(labelText: label, prefixIcon: const Icon(Icons.event)),
-          child: Text(fmtDate(d.toIso8601String())),
-        ),
+  Widget _step(String n, String title) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Row(children: [
+          CircleAvatar(radius: 12, backgroundColor: W2W.primary, foregroundColor: Colors.white, child: Text(n, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700))),
+          const SizedBox(width: 8),
+          Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+        ]),
       );
 }

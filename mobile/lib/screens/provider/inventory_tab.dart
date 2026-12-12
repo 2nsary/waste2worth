@@ -8,9 +8,11 @@ import 'create_donation_screen.dart';
 
 /// Inventory overview + expiry alerts (FR 1) with quick "record waste" and "donate" actions.
 class InventoryTab extends StatefulWidget {
-  const InventoryTab({super.key, required this.branch, required this.profile});
+  const InventoryTab({super.key, required this.branch, required this.profile, this.filterRequest});
   final Json branch;
   final Json profile;
+  /// Home screen sets this to jump straight to the batches that need action.
+  final ValueNotifier<String?>? filterRequest;
 
   @override
   State<InventoryTab> createState() => _InventoryTabState();
@@ -24,13 +26,35 @@ class _InventoryTabState extends State<InventoryTab> {
   int get _branchId => widget.branch['branch_id'] as int;
 
   @override
+  void initState() {
+    super.initState();
+    widget.filterRequest?.addListener(_applyRequest);
+  }
+
+  @override
+  void dispose() {
+    widget.filterRequest?.removeListener(_applyRequest);
+    super.dispose();
+  }
+
+  void _applyRequest() {
+    final f = widget.filterRequest?.value;
+    if (f != null) {
+      setState(() => _filter = f);
+      widget.filterRequest!.value = null;
+    }
+  }
+
+  Future<void> _addStock() async {
+    final added = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => AddInventoryScreen(branch: widget.branch)));
+    if (added == true) _key.currentState?.reload();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () async {
-          final added = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => AddInventoryScreen(branch: widget.branch)));
-          if (added == true) _key.currentState?.reload();
-        },
+        onPressed: _addStock,
         icon: const Icon(Icons.add),
         label: Text(t('Add stock')),
       ),
@@ -42,9 +66,14 @@ class _InventoryTabState extends State<InventoryTab> {
           return [for (final i in r[0] as List<Json>) {...i, 'ai': ai[i['inventory_id']]}];
         },
         builder: (context, all, reload) {
-          int count(String f) => f == 'all' ? all.length : all.where((i) => i['expiry_alert'] == f).length;
+          bool match(Json i, String f) => switch (f) {
+                'all' => true,
+                'action' => i['expiry_alert'] == 'expired' || i['expiry_alert'] == 'critical',
+                _ => i['expiry_alert'] == f,
+              };
+          int count(String f) => all.where((i) => match(i, f)).length;
           final items = all.where((i) {
-            final okFilter = _filter == 'all' || i['expiry_alert'] == _filter;
+            final okFilter = match(i, _filter);
             final okSearch = _search.isEmpty ||
                 '${i['food_item']} ${i['batch_number']} ${i['category']}'.toLowerCase().contains(_search.toLowerCase());
             return okFilter && okSearch;
@@ -63,11 +92,11 @@ class _InventoryTabState extends State<InventoryTab> {
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(children: [
-                  for (final f in ['all', 'expired', 'critical', 'warning', 'ok'])
+                  for (final f in ['all', 'action', 'warning', 'ok'])
                     Padding(
-                      padding: const EdgeInsets.only(right: 8),
+                      padding: const EdgeInsetsDirectional.only(end: 8),
                       child: ChoiceChip(
-                        label: Text('${f == 'ok' ? t('Fresh') : pretty(f)} (${count(f)})'),
+                        label: Text('${switch (f) { 'ok' => t('Fresh'), 'action' => t('Needs action'), 'warning' => t('Use soon'), _ => t('All') }} (${count(f)})'),
                         selected: _filter == f,
                         onSelected: (_) => setState(() => _filter = f),
                       ),
@@ -75,7 +104,16 @@ class _InventoryTabState extends State<InventoryTab> {
                 ]),
               ),
               const SizedBox(height: 8),
-              if (items.isEmpty)
+              if (all.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(children: [
+                    Text(t('No stock yet. Add your first batch to start tracking expiry dates.'), textAlign: TextAlign.center),
+                    const SizedBox(height: 12),
+                    FilledButton.icon(onPressed: _addStock, icon: const Icon(Icons.add), label: Text(t('Add stock'))),
+                  ]),
+                )
+              else if (items.isEmpty)
                 Padding(padding: EdgeInsets.all(32), child: Center(child: Text(t('No items here'))))
               else
                 for (final i in items) _InventoryCard(item: i, branch: widget.branch, onChanged: reload),
@@ -97,81 +135,142 @@ class _InventoryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final alert = item['expiry_alert'] as String;
     final days = n(item['days_to_expiry']).toInt();
+    // red only for a real alert (expired / last day), amber for "use soon", green otherwise
     final color = switch (alert) { 'expired' || 'critical' => W2W.error, 'warning' => W2W.tertiary, _ => W2W.primary };
+    final dayText = days < 0 ? t('Expired') : (days == 0 ? t('Expires today') : tf('{n} days left', {'n': days}));
+    final ai = item['ai'] as Json?;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 12),
       child: Card(
+        clipBehavior: Clip.antiAlias,
         child: Container(
-          decoration: BoxDecoration(border: Border(left: BorderSide(color: color, width: 4))),
-          padding: const EdgeInsets.all(14),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              CategoryIcon(item['category']),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${item['food_item']}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-                  Text('#${item['batch_number']}', style: const TextStyle(color: W2W.onSurfaceVariant, fontSize: 12)),
+          decoration: BoxDecoration(border: BorderDirectional(start: BorderSide(color: color, width: 4))),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                // 1. name + status
+                Row(children: [
+                  CategoryIcon(item['category']),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text('${item['food_item']}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17))),
+                  StatusChip(dayText, color: color),
                 ]),
+                const SizedBox(height: 12),
+                // 2. quantity | expiry – always in the same order and place
+                Row(children: [
+                  Expanded(child: _Fact(label: t('Quantity'), value: qtyText(item['quantity'], item['unit']))),
+                  Expanded(child: _Fact(label: t('Expires'), value: fmtDate(item['expiry_date']), color: alert == 'ok' ? null : color)),
+                ]),
+              ]),
+            ),
+            // 3. small details: batch, dates, price, AI – folded by default
+            Theme(
+              data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                dense: true,
+                tilePadding: const EdgeInsets.symmetric(horizontal: 14),
+                childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+                expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                title: Row(children: [
+                  if (ai != null) ...[
+                    Icon(Icons.auto_awesome, size: 14, color: _riskColor(ai)),
+                    const SizedBox(width: 4),
+                    Text(tf('AI risk: {level}', {'level': t('${ai['ai_waste_risk']}')}), style: TextStyle(fontSize: 12, color: _riskColor(ai), fontWeight: FontWeight.w600)),
+                    const SizedBox(width: 8),
+                  ],
+                  Text(t('Details'), style: const TextStyle(fontSize: 12, color: W2W.onSurfaceVariant)),
+                ]),
+                children: [
+                  _detail(t('Batch number'), '${item['batch_number']}'),
+                  if (item['received_date'] != null) _detail(t('Received'), fmtDate(item['received_date'])),
+                  if (item['unit_price'] != null) _detail(t('Unit price'), '${fmt(n(item['unit_price']))} ${t('EGP')}'),
+                  if (ai != null) ...[
+                    _detail(t('AI waste risk'), t('${ai['ai_waste_risk']}')),
+                    _detail(t('Expected leftover'), qtyText(ai['expected_leftover'], item['unit'])),
+                  ],
+                ],
               ),
-              StatusChip(days < 0 ? t('Expired') : (days == 0 ? t('Today') : tf('{n} days left', {'n': days})), color: color),
-            ]),
-            const SizedBox(height: 10),
-            Row(children: [
-              Text(t('Remaining: '), style: const TextStyle(color: W2W.onSurfaceVariant)),
-              Text('${fmt(n(item['quantity']))} ${item['unit']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-              const Spacer(),
-              Text(tf('Expiry: {date}', {'date': fmtDate(item['expiry_date'])}), style: const TextStyle(color: W2W.onSurfaceVariant, fontSize: 13)),
-            ]),
-            if (item['ai'] != null) ...[
-              const SizedBox(height: 8),
-              _AiRisk(ai: item['ai'] as Json, unit: '${item['unit']}'),
-            ],
-            const SizedBox(height: 10),
-            Row(children: [
-              if (alert == 'expired' || alert == 'critical')
-                FilledButton.icon(
-                  style: FilledButton.styleFrom(backgroundColor: W2W.error, minimumSize: const Size(0, 40)),
-                  onPressed: () => _recordWaste(context),
-                  icon: const Icon(Icons.delete_outline, size: 18),
-                  label: Text(t('Record waste')),
-                )
-              else
-                OutlinedButton.icon(
-                  onPressed: () => _recordWaste(context),
-                  icon: const Icon(Icons.delete_outline, size: 18),
-                  label: Text(t('Record waste')),
+            ),
+            // 4. actions – Donate is the main decision (dark green), waste is secondary
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+              child: Row(children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    style: alert == 'expired'
+                        ? OutlinedButton.styleFrom(foregroundColor: W2W.error, side: const BorderSide(color: W2W.error))
+                        : null,
+                    onPressed: () => _recordWaste(context),
+                    icon: const Icon(Icons.delete_outline, size: 18),
+                    label: Text(t('Record waste')),
+                  ),
                 ),
-              const SizedBox(width: 8),
-              if (alert != 'expired')
-                FilledButton.icon(
-                  style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
-                  onPressed: () async {
-                    await Navigator.push(context,
-                        MaterialPageRoute(builder: (_) => CreateDonationScreen(branch: branch, preselected: item)));
-                    onChanged();
-                  },
-                  icon: const Icon(Icons.volunteer_activism, size: 18),
-                  label: Text(t('Donate')),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: alert == 'expired'
+                      ? Tooltip(
+                          message: t('Expired food cannot be donated'),
+                          child: OutlinedButton.icon(
+                            onPressed: () => toast(context, t('This food has expired, so it cannot be donated. Record it as waste instead.'), error: true),
+                            icon: const Icon(Icons.block, size: 18),
+                            label: Text(t('Donate')),
+                          ),
+                        )
+                      : FilledButton.icon(
+                          style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+                          onPressed: () async {
+                            await Navigator.push(context, MaterialPageRoute(builder: (_) => CreateDonationScreen(branch: branch, preselected: item)));
+                            onChanged();
+                          },
+                          icon: const Icon(Icons.volunteer_activism, size: 18),
+                          label: Text(t('Donate')),
+                        ),
                 ),
-            ]),
+              ]),
+            ),
           ]),
         ),
       ),
     );
   }
 
+  static Color _riskColor(Json ai) => switch ('${ai['ai_waste_risk']}') { 'High' => W2W.error, 'Medium' => W2W.tertiary, _ => W2W.primary };
+
+  Widget _detail(String label, String value) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 3),
+        child: Row(children: [
+          Expanded(child: Text(label, style: const TextStyle(fontSize: 13, color: W2W.onSurfaceVariant))),
+          Text(value, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+        ]),
+      );
+
   Future<void> _recordWaste(BuildContext context) async {
-    final saved = await showModalBottomSheet<bool>(
+    final msg = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
+      showDragHandle: true,
       builder: (_) => RecordWasteSheet(item: item),
     );
-    if (saved == true) {
-      if (context.mounted) toast(context, t('Waste recorded'));
+    if (msg != null) {
+      if (context.mounted) toast(context, msg);
       onChanged();
     }
   }
+}
+
+class _Fact extends StatelessWidget {
+  const _Fact({required this.label, required this.value, this.color});
+  final String label;
+  final String value;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(label, style: const TextStyle(fontSize: 12, color: W2W.onSurfaceVariant)),
+        const SizedBox(height: 2),
+        Text(value, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: color ?? W2W.onSurface)),
+      ]);
 }
 
 /// Record waste in under 2 minutes (NFR 5 usability target).
@@ -204,8 +303,12 @@ class _RecordWasteSheetState extends State<RecordWasteSheet> {
         'notes': _notes.text.isEmpty ? null : _notes.text,
         'waste_date': DateTime.now().toIso8601String().substring(0, 10),
       });
-      await db.from('inventory').update({'quantity': n(widget.item['quantity']) - q}).eq('inventory_id', widget.item['inventory_id']);
-      if (mounted) Navigator.pop(context, true);
+      final left = n(widget.item['quantity']) - q;
+      await db.from('inventory').update({'quantity': left}).eq('inventory_id', widget.item['inventory_id']);
+      if (mounted) {
+        Navigator.pop(context, tf('{q} of {item} recorded as waste – {left} left', {
+          'q': qtyText(q, widget.item['unit']), 'item': widget.item['food_item'], 'left': qtyText(left, widget.item['unit'])}));
+      }
     } catch (e) {
       if (mounted) toast(context, errorText(e), error: true);
     } finally {
@@ -219,15 +322,24 @@ class _RecordWasteSheetState extends State<RecordWasteSheet> {
       padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.of(context).viewInsets.bottom),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(t('Record waste'), style: Theme.of(context).textTheme.headlineSmall),
-        Text('${widget.item['food_item']} · #${widget.item['batch_number']} · ${tf('{qty} {unit} in stock', {'qty': fmt(n(widget.item['quantity'])), 'unit': widget.item['unit']})}',
+        Text('${widget.item['food_item']} · ${tf('{qty} in stock', {'qty': qtyText(widget.item['quantity'], widget.item['unit'])})}',
             style: const TextStyle(color: W2W.onSurfaceVariant)),
         const SizedBox(height: 16),
         TextField(
           controller: _qty,
           autofocus: true,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(labelText: t('Quantity wasted'), suffixText: '${widget.item['unit']}'),
+          decoration: InputDecoration(labelText: t('Quantity wasted'), suffixText: unitLabel(widget.item['unit'])),
         ),
+        const SizedBox(height: 8),
+        // one tap for the common amounts
+        Wrap(spacing: 6, children: [
+          for (final f in [0.25, 0.5, 1.0])
+            ActionChip(
+              label: Text(f == 1.0 ? t('All of it') : (f == 0.5 ? t('Half') : t('Quarter'))),
+              onPressed: () => _qty.text = fmt(n(widget.item['quantity']) * f).replaceAll(',', ''),
+            ),
+        ]),
         const SizedBox(height: 12),
         Wrap(spacing: 6, runSpacing: 6, children: [
           for (final r in reasons)
@@ -236,34 +348,9 @@ class _RecordWasteSheetState extends State<RecordWasteSheet> {
         const SizedBox(height: 12),
         TextField(controller: _notes, decoration: InputDecoration(labelText: t('Notes (optional)'))),
         const SizedBox(height: 16),
-        FilledButton(onPressed: _busy ? null : _save, child: Text(t('Save'))),
-      ]),
-    );
-  }
-}
-
-
-/// Live prediction from the in-database models: demand forecaster -> waste-risk classifier.
-class _AiRisk extends StatelessWidget {
-  const _AiRisk({required this.ai, required this.unit});
-  final Json ai;
-  final String unit;
-
-  @override
-  Widget build(BuildContext context) {
-    final level = '${ai['ai_waste_risk']}';
-    final color = switch (level) { 'High' => W2W.error, 'Medium' => W2W.tertiary, _ => W2W.primary };
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(color: color.withValues(alpha: .08), borderRadius: BorderRadius.circular(10)),
-      child: Row(children: [
-        Icon(Icons.auto_awesome, size: 16, color: color),
-        const SizedBox(width: 6),
-        Text(tf('AI waste risk: {level}', {'level': t(level)}), style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 13)),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(tf('Expected leftover: {qty} {unit}', {'qty': fmt(n(ai['expected_leftover'])), 'unit': unit}),
-              style: const TextStyle(fontSize: 12, color: W2W.onSurfaceVariant), overflow: TextOverflow.ellipsis),
+        FilledButton(
+          onPressed: _busy ? null : _save,
+          child: _busy ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white)) : Text(t('Save')),
         ),
       ]),
     );

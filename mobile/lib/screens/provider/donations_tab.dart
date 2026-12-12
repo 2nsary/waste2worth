@@ -46,7 +46,7 @@ class _DonationsTabState extends State<DonationsTab> {
               Row(children: [
                 Expanded(child: StatCard(icon: Icons.volunteer_activism, value: '${delivered.length}', label: t('Delivered'))),
                 const SizedBox(width: 12),
-                Expanded(child: StatCard(icon: Icons.scale, value: '${fmt(kg)} kg', label: t('Food rescued'), color: W2W.tertiary)),
+                Expanded(child: StatCard(icon: Icons.scale, value: '${fmt(kg)} ${t('kg')}', label: t('Food rescued'), color: W2W.tertiary)),
               ]),
               const SizedBox(height: 14),
               SegmentedButton<String>(

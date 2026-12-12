@@ -45,7 +45,15 @@ class _ProviderShellState extends State<ProviderShell> {
     }
   }
 
+  final _inventoryFilter = ValueNotifier<String?>(null);
+
   void goTo(int tab) => setState(() => _tab = tab);
+
+  /// Home → Inventory, showing only the batches that need action now.
+  void showNeedsAction() {
+    _inventoryFilter.value = 'action';
+    goTo(1);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -56,8 +64,8 @@ class _ProviderShellState extends State<ProviderShell> {
     if (_branch == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     final branch = _branches.firstWhere((b) => b['branch_id'] == _branch);
     final tabs = [
-      DashboardTab(key: ValueKey('d$_branch'), profile: widget.profile, branch: branch, onNavigate: goTo),
-      InventoryTab(key: ValueKey('i$_branch'), branch: branch, profile: widget.profile),
+      DashboardTab(key: ValueKey('d$_branch'), profile: widget.profile, branch: branch, onNavigate: goTo, onNeedsAction: showNeedsAction),
+      InventoryTab(key: ValueKey('i$_branch'), branch: branch, profile: widget.profile, filterRequest: _inventoryFilter),
       DonationsTab(key: ValueKey('o$_branch'), branch: branch),
       ReportsTab(key: ValueKey('r$_branch'), branch: branch),
       ProfileScreen(profile: widget.profile, embedded: true),

@@ -43,7 +43,7 @@ class DonationMatchingScreen extends StatelessWidget {
                 child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
                   _info(t('Batch'), '#DON-${donation['donation_id']}'),
                   _info(t('Category'), cats.map(t).join('، ')),
-                  _info(t('Quantity'), '${fmt(_qty)} kg'),
+                  _info(t('Quantity'), '${fmt(_qty)} ${t('kg')}'),
                 ]),
               ),
             ),

@@ -108,7 +108,7 @@ class _CreateDonationScreenState extends State<CreateDonationScreen> {
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Text('${i['food_item']}', style: const TextStyle(fontWeight: FontWeight.w600)),
-                            Text('${fmt(n(i['quantity']))} ${i['unit']} · ${tf('expires {date}', {'date': fmtDate(i['expiry_date'])})}',
+                            Text('${qtyText(i['quantity'], i['unit'])} · ${tf('expires {date}', {'date': fmtDate(i['expiry_date'])})}',
                                 style: const TextStyle(fontSize: 12, color: W2W.onSurfaceVariant)),
                           ]),
                         ),
@@ -118,7 +118,7 @@ class _CreateDonationScreenState extends State<CreateDonationScreen> {
                             child: TextField(
                               controller: _selected[i['inventory_id']],
                               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                              decoration: InputDecoration(isDense: true, suffixText: '${i['unit']}'),
+                              decoration: InputDecoration(isDense: true, suffixText: unitLabel(i['unit'])),
                             ),
                           ),
                       ]),
