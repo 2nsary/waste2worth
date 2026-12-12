@@ -14,7 +14,7 @@ with prm as (
          greatest(p_days, 7) as series_days
 ),
 w as (   -- waste of this branch with category and CO2 factor
-  select wr.waste_record_id, wr.waste_date, wr.quantity, wr.waste_reason, fi.name as item, i.unit,
+  select wr.waste_id, wr.waste_date, wr.quantity, wr.waste_reason, fi.name as item, i.unit,
          fc.name as category, wr.quantity * fc.co2_factor_kg as co2
   from waste_record wr
   join inventory i using (inventory_id)
@@ -85,9 +85,9 @@ select jsonb_build_object(
     select coalesce(jsonb_agg(a order by a->>'at' desc), '[]') from (
       select jsonb_build_object('type', type, 'at', at, 'title', title, 'qty', qty, 'unit', unit, 'status', status) a
       from (
-        (select 'waste' as type, waste_date::timestamptz + make_interval(secs => waste_record_id % 86400) as at,
+        (select 'waste' as type, waste_date::timestamptz + make_interval(secs => waste_id % 86400) as at,
                 item as title, quantity as qty, unit, waste_reason as status
-         from w order by waste_date desc, waste_record_id desc limit 6)
+         from w order by waste_date desc, waste_id desc limit 6)
         union all
         (select 'stock', i.received_date::timestamptz + make_interval(secs => i.inventory_id % 86400), fi.name, i.quantity, i.unit, null
          from inventory i join food_item fi using (food_item_id)
