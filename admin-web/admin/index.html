@@ -381,9 +381,11 @@ async function reload(silent = false) {
     if (silent) render(current, true); else render(current);
   } catch (e) { setLive(false, e.message); }
 }
+let liveAt = null;
 function setLive(ok, msg) {
   $('liveDot').className = 'dot' + (ok ? (D?._ms > 2500 ? ' warn' : '') : ' bad');
-  $('liveText').textContent = ok ? `${T('Live')} · ${T('updated')} ${new Date().toLocaleTimeString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { hour: '2-digit', minute: '2-digit' })} · ${D._ms} ms` : `${T('Database not reachable')}: ${msg || ''}`;
+  if (ok) liveAt = new Date();
+  $('liveText').textContent = ok ? `${T('Live')} · ${T('updated')} ${(liveAt || new Date()).toLocaleTimeString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { hour: '2-digit', minute: '2-digit' })} · ${D._ms} ms` : `${T('Database not reachable')}: ${msg || ''}`;
 }
 function fillOptions() {
   const c = $('fCity'), o = $('fOrg');
@@ -413,7 +415,7 @@ function go(page) {
 }
 $('nav').addEventListener('click', (e) => { const a = e.target.closest('a'); if (a) go(a.dataset.page); });
 async function render(page, silent) { if (!D) return; try { await loaders[page](silent); } finally { translateDom(); } }
-function onLangChange() { if (D) render(current); }
+function onLangChange() { if (D) { render(current); if (liveAt) { const t = liveAt; setLive(true); liveAt = t; } } }
 
 // ------------------------------------------------------------------ helpers
 function trend(now, prev, lowerIsBetter) {
