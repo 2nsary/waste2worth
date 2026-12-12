@@ -3,6 +3,7 @@ import '../../l10n.dart';
 import '../../data/repo.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/auth_header.dart';
 
 /// Step 1: choose account type, Step 2: account details (matches the Stitch "Choose account type" + "Create account" screens)
 class RegisterScreen extends StatefulWidget {
@@ -22,7 +23,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _phone = TextEditingController();
   final _org = TextEditingController();
   final _password = TextEditingController();
+  final _password2 = TextEditingController();
   bool _busy = false;
+  bool _hide = true;
 
   static List<(String, IconData, String, String, List<String>)> get _types => [
     ('food_provider', Icons.storefront, t('Food Provider'), t('Track inventory and surplus, forecast demand and donate before food goes to waste.'),
@@ -68,12 +71,31 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        leading: BackButton(onPressed: () => _step == 0 ? Navigator.pop(context) : setState(() => _step = 0)),
-        title: Text(tf('Step {n} of 2', {'n': _step + 1})),
+    return PopScope(
+      canPop: _step == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) setState(() => _step = 0);
+      },
+      child: Scaffold(
+        body: Column(children: [
+          AuthHeader(
+            showBack: true,
+            title: _step == 0 ? t('Join Waste2Worth') : t('Create your account'),
+            subtitle: _step == 0 ? t('Choose how you want to make an impact') : tf('Signing up as: {role}', {'role': _types.firstWhere((x) => x.$1 == _role).$3}),
+            step: Row(children: [
+              for (var i = 0; i < 2; i++) ...[
+                Expanded(
+                  child: Container(height: 5, decoration: BoxDecoration(color: i <= _step ? Colors.white : Colors.white30, borderRadius: BorderRadius.circular(3))),
+                ),
+                if (i == 0) const SizedBox(width: 6),
+              ],
+              const SizedBox(width: 10),
+              Text(tf('Step {n} of 2', {'n': _step + 1}), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12)),
+            ]),
+          ),
+          Expanded(child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 520), child: _step == 0 ? _chooseType() : _details()))),
+        ]),
       ),
-      body: SafeArea(child: _step == 0 ? _chooseType() : _details()),
     );
   }
 
@@ -81,12 +103,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        LinearProgressIndicator(value: .5, borderRadius: BorderRadius.circular(4)),
-        const SizedBox(height: 20),
-        Text(t('Join Waste2Worth'), style: Theme.of(context).textTheme.headlineLarge, textAlign: TextAlign.center),
-        const SizedBox(height: 6),
-        Text(t('Choose how you want to make an impact'), textAlign: TextAlign.center, style: TextStyle(color: W2W.onSurfaceVariant)),
-        const SizedBox(height: 20),
         for (final ty in _types) ...[
           InkWell(
             borderRadius: BorderRadius.circular(16),
@@ -133,10 +149,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
       child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          LinearProgressIndicator(value: 1, borderRadius: BorderRadius.circular(4)),
-          const SizedBox(height: 20),
-          Text(t('Create your account'), style: Theme.of(context).textTheme.headlineMedium),
-          const SizedBox(height: 20),
           Row(children: [
             Expanded(child: _field(_first, t('First name'), Icons.person_outline)),
             const SizedBox(width: 12),
@@ -148,21 +160,35 @@ class _RegisterScreenState extends State<RegisterScreen> {
             controller: _email,
             keyboardType: TextInputType.emailAddress,
             decoration: InputDecoration(labelText: t('Email'), prefixIcon: Icon(Icons.mail_outline)),
-            validator: (v) => RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v ?? '') ? null : 'Enter a valid email',
+            validator: (v) => RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch((v ?? '').trim()) ? null : t('Enter a valid email'),
           ),
           const SizedBox(height: 14),
           TextFormField(
             controller: _phone,
             keyboardType: TextInputType.phone,
             decoration: InputDecoration(labelText: t('Phone (e.g. +201012345678)'), prefixIcon: Icon(Icons.phone_outlined)),
-            validator: (v) => (v == null || v.isEmpty || RegExp(r'^\+?[0-9]{8,15}$').hasMatch(v)) ? null : 'Digits only, 8–15',
+            validator: (v) => (v == null || v.isEmpty || RegExp(r'^\+?[0-9]{8,15}$').hasMatch(v)) ? null : t('Digits only, 8–15'),
           ),
           const SizedBox(height: 14),
           TextFormField(
             controller: _password,
-            obscureText: true,
-            decoration: InputDecoration(labelText: t('Password'), prefixIcon: Icon(Icons.lock_outline)),
+            obscureText: _hide,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              labelText: t('Password'),
+              prefixIcon: const Icon(Icons.lock_outline),
+              suffixIcon: IconButton(icon: Icon(_hide ? Icons.visibility_outlined : Icons.visibility_off_outlined), onPressed: () => setState(() => _hide = !_hide)),
+            ),
             validator: (v) => (v == null || v.length < 8) ? t('At least 8 characters') : null,
+          ),
+          const SizedBox(height: 8),
+          _strength(_password.text),
+          const SizedBox(height: 14),
+          TextFormField(
+            controller: _password2,
+            obscureText: _hide,
+            decoration: InputDecoration(labelText: t('Confirm password'), prefixIcon: const Icon(Icons.lock_reset)),
+            validator: (v) => v != _password.text ? t('The passwords do not match') : null,
           ),
           const SizedBox(height: 24),
           FilledButton(
@@ -174,6 +200,28 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ],
       ),
     );
+  }
+
+  /// Simple password strength meter: length, numbers, letters and symbols.
+  Widget _strength(String p) {
+    var score = 0;
+    if (p.length >= 8) score++;
+    if (p.length >= 12) score++;
+    if (RegExp(r'[0-9]').hasMatch(p) && RegExp(r'[A-Za-z]').hasMatch(p)) score++;
+    if (RegExp(r'[^A-Za-z0-9]').hasMatch(p)) score++;
+    final (label, color) = switch (score) {
+      0 || 1 => (t('Weak'), W2W.error),
+      2 => (t('Fair'), W2W.tertiary),
+      3 => (t('Good'), W2W.primary),
+      _ => (t('Strong'), const Color(0xFF0B5D3B)),
+    };
+    if (p.isEmpty) return Text(t('Use 8+ characters with letters and numbers'), style: const TextStyle(fontSize: 12, color: W2W.onSurfaceVariant));
+    return Row(children: [
+      for (var i = 0; i < 4; i++)
+        Expanded(child: Container(height: 5, margin: const EdgeInsetsDirectional.only(end: 4), decoration: BoxDecoration(color: i < score ? color : W2W.surfaceLow, borderRadius: BorderRadius.circular(3)))),
+      const SizedBox(width: 6),
+      Text(label, style: TextStyle(fontSize: 12, color: color, fontWeight: FontWeight.w700)),
+    ]);
   }
 
   Widget _field(TextEditingController c, String label, IconData? icon) => TextFormField(

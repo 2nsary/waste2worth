@@ -5,6 +5,7 @@ import '../../theme.dart';
 import '../../widgets/common.dart';
 import 'add_inventory_screen.dart';
 import 'create_donation_screen.dart';
+import '../common/chef_screen.dart';
 
 /// Inventory overview + expiry alerts (FR 1) with quick "record waste" and "donate" actions.
 class InventoryTab extends StatefulWidget {
@@ -22,6 +23,8 @@ class _InventoryTabState extends State<InventoryTab> {
   final _key = GlobalKey<AsyncViewState<List<Json>>>();
   String _filter = 'all';
   String _search = '';
+  String? _category;
+  String _sort = 'expiry';
 
   int get _branchId => widget.branch['branch_id'] as int;
 
@@ -73,36 +76,98 @@ class _InventoryTabState extends State<InventoryTab> {
           bool match(Json i, String f) => switch (f) {
                 'all' => true,
                 'action' => i['expiry_alert'] == 'expired' || i['expiry_alert'] == 'critical',
+                'ai' => (i['ai'] as Json?)?['ai_waste_risk'] == 'High',
                 _ => i['expiry_alert'] == f,
               };
           int count(String f) => all.where((i) => match(i, f)).length;
+          final cats = all.map((i) => '${i['category']}').toSet().toList()..sort();
+          int risk(Json i) => switch ('${(i['ai'] as Json?)?['ai_waste_risk']}') { 'High' => 0, 'Medium' => 1, _ => 2 };
           final items = all.where((i) {
             final okFilter = match(i, _filter);
+            final okCat = _category == null || i['category'] == _category;
             final okSearch = _search.isEmpty ||
-                '${i['food_item']} ${i['batch_number']} ${i['category']}'.toLowerCase().contains(_search.toLowerCase());
-            return okFilter && okSearch;
-          }).toList();
+                '${i['food_item']} ${i['batch_number']} ${i['category']} ${t('${i['category']}')}'.toLowerCase().contains(_search.toLowerCase());
+            return okFilter && okCat && okSearch;
+          }).toList()
+            ..sort((a, b) => switch (_sort) {
+                  'risk' => risk(a).compareTo(risk(b)) != 0 ? risk(a).compareTo(risk(b)) : '${a['expiry_date']}'.compareTo('${b['expiry_date']}'),
+                  'qty' => n(b['quantity']).compareTo(n(a['quantity'])),
+                  'name' => '${a['food_item']}'.compareTo('${b['food_item']}'),
+                  _ => '${a['expiry_date']}'.compareTo('${b['expiry_date']}'),
+                });
+          final totalKg = all.where((i) => i['unit'] == 'kg').fold<num>(0, (s, i) => s + n(i['quantity']));
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
             children: [
-              Text(t('Expiry Alerts'), style: Theme.of(context).textTheme.headlineMedium),
+              Text(t('Inventory'), style: Theme.of(context).textTheme.headlineMedium),
               Text(t('Take action before food goes to waste.'), style: TextStyle(color: W2W.onSurfaceVariant)),
               const SizedBox(height: 12),
-              TextField(
-                decoration: InputDecoration(hintText: t('Search item, batch or category'), prefixIcon: Icon(Icons.search), isDense: true),
-                onChanged: (v) => setState(() => _search = v),
-              ),
+              // summary – each number is also a filter
+              Row(children: [
+                _Mini(icon: Icons.inventory_2_outlined, value: '${all.length}', label: t('Batches'), onTap: () => setState(() => _filter = 'all')),
+                _Mini(icon: Icons.scale_outlined, value: fmt(totalKg), label: t('kg in stock')),
+                _Mini(icon: Icons.notification_important_outlined, value: '${count('action')}', label: t('Need action'), color: W2W.error,
+                    onTap: () => setState(() => _filter = 'action')),
+                _Mini(icon: Icons.auto_awesome, value: '${count('ai')}', label: t('AI high risk'), color: W2W.tertiary,
+                    onTap: () => setState(() => _filter = 'ai')),
+              ]),
+              const SizedBox(height: 12),
+              Row(children: [
+                Expanded(
+                  child: TextField(
+                    decoration: InputDecoration(hintText: t('Search item, batch or category'), prefixIcon: Icon(Icons.search), isDense: true),
+                    onChanged: (v) => setState(() => _search = v),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                PopupMenuButton<String>(
+                  tooltip: t('Sort'),
+                  initialValue: _sort,
+                  onSelected: (v) => setState(() => _sort = v),
+                  itemBuilder: (_) => [
+                    for (final o in [('expiry', t('Expiry – soonest first')), ('risk', t('AI waste risk – highest first')), ('qty', t('Quantity – largest first')), ('name', t('Name A–Z'))])
+                      PopupMenuItem(value: o.$1, child: Row(children: [
+                        Icon(_sort == o.$1 ? Icons.radio_button_checked : Icons.radio_button_unchecked, size: 18, color: W2W.primary),
+                        const SizedBox(width: 8),
+                        Text(o.$2),
+                      ])),
+                  ],
+                  child: Container(
+                    padding: const EdgeInsets.all(11),
+                    decoration: BoxDecoration(color: Colors.white, border: Border.all(color: W2W.outline), borderRadius: BorderRadius.circular(12)),
+                    child: const Icon(Icons.sort, color: W2W.primary),
+                  ),
+                ),
+              ]),
               const SizedBox(height: 10),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(children: [
-                  for (final f in ['all', 'action', 'warning', 'ok'])
+                  for (final f in ['all', 'action', 'warning', 'ai', 'ok'])
                     Padding(
                       padding: const EdgeInsetsDirectional.only(end: 8),
                       child: ChoiceChip(
-                        label: Text('${switch (f) { 'ok' => t('Fresh'), 'action' => t('Needs action'), 'warning' => t('Use soon'), _ => t('All') }} (${count(f)})'),
+                        label: Text('${switch (f) { 'ok' => t('Fresh'), 'action' => t('Needs action'), 'warning' => t('Use soon'), 'ai' => t('AI high risk'), _ => t('All') }} (${count(f)})'),
                         selected: _filter == f,
                         onSelected: (_) => setState(() => _filter = f),
+                      ),
+                    ),
+                ]),
+              ),
+              const SizedBox(height: 6),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(children: [
+                  for (final c in cats)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 6),
+                      child: FilterChip(
+                        avatar: Icon(CategoryIcon.iconFor(c), size: 16, color: W2W.primary),
+                        label: Text(t(c), style: const TextStyle(fontSize: 12)),
+                        selected: _category == c,
+                        showCheckmark: false,
+                        visualDensity: VisualDensity.compact,
+                        onSelected: (v) => setState(() => _category = v ? c : null),
                       ),
                     ),
                 ]),
@@ -159,6 +224,20 @@ class _InventoryCard extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(child: Text('${item['food_item']}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17))),
                   StatusChip(dayText, color: color),
+                  PopupMenuButton<String>(
+                    tooltip: t('More actions'),
+                    icon: const Icon(Icons.more_vert, color: W2W.onSurfaceVariant),
+                    onSelected: (v) => switch (v) {
+                      'discount' => _discount(context),
+                      'chef' => Navigator.push(context, MaterialPageRoute(builder: (_) => ChefScreen(canUseInventory: true, startWith: '${item['food_item']}'))),
+                      _ => _adjust(context),
+                    },
+                    itemBuilder: (_) => [
+                      if (alert != 'expired') PopupMenuItem(value: 'discount', child: ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: const Icon(Icons.local_offer_outlined), title: Text(t('Start a discount')))),
+                      if (alert != 'expired') PopupMenuItem(value: 'chef', child: ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: const Icon(Icons.soup_kitchen_outlined), title: Text(t('Recipes with this item')))),
+                      PopupMenuItem(value: 'adjust', child: ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: const Icon(Icons.edit_note), title: Text(t('Correct the quantity')))),
+                    ],
+                  ),
                 ]),
                 const SizedBox(height: 12),
                 // 2. quantity | expiry – always in the same order and place
@@ -248,6 +327,50 @@ class _InventoryCard extends StatelessWidget {
           Text(value, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
         ]),
       );
+
+  Future<void> _discount(BuildContext context) async {
+    final msg = await showModalBottomSheet<String>(context: context, isScrollControlled: true, showDragHandle: true, builder: (_) => _DiscountSheet(item: item));
+    if (msg != null && context.mounted) toast(context, msg);
+  }
+
+  Future<void> _adjust(BuildContext context) async {
+    final c = TextEditingController(text: fmt(n(item['quantity'])).replaceAll(',', ''));
+    final v = await showDialog<num>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: Text(t('Correct the quantity')),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(tf('{item} · batch {b}', {'item': item['food_item'], 'b': item['batch_number']}), style: const TextStyle(color: W2W.onSurfaceVariant)),
+          const SizedBox(height: 12),
+          TextField(controller: c, autofocus: true, keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(labelText: t('Counted quantity'), suffixText: unitLabel(item['unit']))),
+          const SizedBox(height: 8),
+          Text(t('Use this after a stock count. To throw food away, use "Record waste" so it counts in the reports.'),
+              style: const TextStyle(fontSize: 12, color: W2W.onSurfaceVariant)),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d), child: Text(t('Cancel'))),
+          FilledButton(
+            style: FilledButton.styleFrom(minimumSize: const Size(90, 44)),
+            onPressed: () {
+              final q = num.tryParse(c.text.replaceAll(',', '.'));
+              if (q == null || q < 0) return toast(context, t('Enter a quantity of 0 or more'), error: true);
+              Navigator.pop(d, q);
+            },
+            child: Text(t('Save')),
+          ),
+        ],
+      ),
+    );
+    if (v == null) return;
+    try {
+      await Repo.setInventoryQuantity(item['inventory_id'] as int, v);
+      if (context.mounted) toast(context, tf('Quantity updated to {q}', {'q': qtyText(v, item['unit'])}));
+      onChanged();
+    } catch (e) {
+      if (context.mounted) toast(context, errorText(e), error: true);
+    }
+  }
 
   Future<void> _recordWaste(BuildContext context) async {
     final msg = await showModalBottomSheet<String>(
@@ -360,4 +483,129 @@ class _RecordWasteSheetState extends State<RecordWasteSheet> {
       ]),
     );
   }
+}
+
+class _Mini extends StatelessWidget {
+  const _Mini({required this.icon, required this.value, required this.label, this.color = W2W.primary, this.onTap});
+  final IconData icon;
+  final String value;
+  final String label;
+  final Color color;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 3),
+          child: Material(
+            color: color.withValues(alpha: .08),
+            borderRadius: BorderRadius.circular(14),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+                child: Column(children: [
+                  Icon(icon, size: 18, color: color),
+                  const SizedBox(height: 4),
+                  Text(value, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: color)),
+                  Text(label, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: W2W.onSurfaceVariant)),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+/// Start a discount from the inventory card. The suggested % follows the same rule as the database (suggest_discounts).
+class _DiscountSheet extends StatefulWidget {
+  const _DiscountSheet({required this.item});
+  final Json item;
+
+  @override
+  State<_DiscountSheet> createState() => _DiscountSheetState();
+}
+
+class _DiscountSheetState extends State<_DiscountSheet> {
+  late final _price = TextEditingController(text: widget.item['unit_price'] == null ? '' : fmt(n(widget.item['unit_price'])).replaceAll(',', ''));
+  late int _pct = suggestedPercent(widget.item);
+  bool _busy = false;
+
+  static int suggestedPercent(Json i) {
+    final days = n(i['days_to_expiry']);
+    if (days <= 1) return 50;
+    if (days <= 2) return 30;
+    if ((i['ai'] as Json?)?['ai_waste_risk'] == 'High') return 25;
+    return 15;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final price = num.tryParse(_price.text.replaceAll(',', '.'));
+    final newPrice = price == null ? null : price * (100 - _pct) / 100;
+    final reason = discountReason(widget.item);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.of(context).viewInsets.bottom),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(t('Start a discount'), style: Theme.of(context).textTheme.headlineSmall),
+        Text('${widget.item['food_item']} · ${qtyText(widget.item['quantity'], widget.item['unit'])}', style: const TextStyle(color: W2W.onSurfaceVariant)),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(color: W2W.surfaceLow, borderRadius: BorderRadius.circular(12)),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Icon(Icons.auto_awesome, size: 18, color: W2W.primary),
+            const SizedBox(width: 8),
+            Expanded(child: Text(tf('Suggested {p}%: {reason}', {'p': suggestedPercent(widget.item), 'reason': reason}), style: const TextStyle(fontSize: 13))),
+          ]),
+        ),
+        const SizedBox(height: 14),
+        Wrap(spacing: 8, children: [
+          for (final p in [15, 25, 30, 50]) ChoiceChip(label: Text('-$p%'), selected: _pct == p, onSelected: (_) => setState(() => _pct = p)),
+        ]),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _price,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(labelText: t('Normal price per unit'), suffixText: t('EGP')),
+          onChanged: (_) => setState(() {}),
+        ),
+        if (newPrice != null) ...[
+          const SizedBox(height: 10),
+          Text(tf('New price: {p} EGP until {date}', {'p': fmt(newPrice), 'date': fmtDate(widget.item['expiry_date'], year: false)}),
+              style: const TextStyle(fontWeight: FontWeight.w700, color: W2W.primary)),
+        ],
+        const SizedBox(height: 16),
+        FilledButton.icon(
+          onPressed: _busy
+              ? null
+              : () async {
+                  if (price == null || price <= 0) return toast(context, t('Enter a price greater than 0'), error: true);
+                  setState(() => _busy = true);
+                  try {
+                    await Repo.createDiscount(inventoryId: widget.item['inventory_id'] as int, percentage: _pct, price: price, endDate: '${widget.item['expiry_date']}');
+                    if (context.mounted) Navigator.pop(context, tf('{p}% discount started on {item}', {'p': _pct, 'item': widget.item['food_item']}));
+                  } catch (e) {
+                    if (context.mounted) toast(context, errorText(e), error: true);
+                  } finally {
+                    if (mounted) setState(() => _busy = false);
+                  }
+                },
+          icon: const Icon(Icons.local_offer_outlined),
+          label: Text(t('Start discount')),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Plain-language reason for a discount (same rule as the database function suggest_discounts).
+String discountReason(Map i) {
+  final days = n(i['days_to_expiry'] ?? (DateTime.tryParse('${i['expiry_date']}')?.difference(DateUtils.dateOnly(DateTime.now())).inDays ?? 9));
+  final ai = (i['ai'] as Map?)?['ai_waste_risk'];
+  if (days <= 1) return t('expires within a day – a big discount sells it today');
+  if (days <= 2) return t('expires in 2 days');
+  if (ai == 'High') return t('the AI expects a lot of it to be left over before it expires');
+  return t('expires within 4 days');
 }

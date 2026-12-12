@@ -8,6 +8,7 @@ import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalization
 import 'config.dart';
 import 'data/repo.dart';
 import 'theme.dart';
+import 'settings.dart';
 import 'screens/auth/splash_screen.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/provider/provider_shell.dart';
@@ -17,6 +18,7 @@ import 'screens/driver/driver_shell.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await loadLanguage();
+  await loadSettings();
   await Supabase.initialize(url: supabaseUrl, publishableKey: supabaseKey);
   runApp(const Waste2WorthApp());
 }
@@ -39,6 +41,14 @@ class Waste2WorthApp extends StatelessWidget {
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
+        // text size chosen in Profile → Appearance
+        builder: (context, child) => ValueListenableBuilder<double>(
+          valueListenable: appTextScale,
+          builder: (context, scale, _) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
+            child: child!,
+          ),
+        ),
         home: const AuthGate(),
       ),
     );

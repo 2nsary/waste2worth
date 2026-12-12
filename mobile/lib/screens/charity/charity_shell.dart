@@ -5,6 +5,7 @@ import '../../theme.dart';
 import '../../widgets/common.dart';
 import '../common/notifications_screen.dart';
 import '../common/chef_screen.dart';
+import '../common/donation_tracking_screen.dart';
 
 /// Charity home: donation offers to accept / reject, received history, charity profile.
 class CharityShell extends StatefulWidget {
@@ -165,6 +166,17 @@ class _OfferCard extends StatelessWidget {
               Text(' ${pretty(delivery['status'])} · ${delivery['driver_name'] ?? t('driver not assigned yet')} · ${delivery['tracking_number'] ?? ''}',
                   style: const TextStyle(fontSize: 13)),
             ]),
+          ],
+          if (a['status'] != 'proposed') ...[
+            const SizedBox(height: 8),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton.icon(
+                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DonationTrackingScreen(donationId: a['donation_id'] as int))),
+                icon: const Icon(Icons.timeline, size: 18),
+                label: Text(t('Track donation')),
+              ),
+            ),
           ],
           if (a['status'] == 'proposed') ...[
             const SizedBox(height: 12),

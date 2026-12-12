@@ -4,7 +4,8 @@ import '../../data/repo.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
 import 'create_donation_screen.dart';
-import 'donation_matching_screen.dart';
+import '../../widgets/timeline.dart';
+import '../common/donation_tracking_screen.dart';
 
 /// Donations overview + history for the selected branch.
 class DonationsTab extends StatefulWidget {
@@ -35,7 +36,14 @@ class _DonationsTabState extends State<DonationsTab> {
         load: () => Repo.donations(widget.branch['branch_id'] as int),
         builder: (context, all, reload) {
           bool active(Json d) => ['available', 'matched', 'picked_up'].contains(d['status']);
-          final list = all.where((d) => _filter == 'active' ? active(d) : !active(d)).toList();
+          bool match(Json d, String f) => switch (f) {
+                'active' => active(d),
+                'needs' => d['status'] == 'available',
+                'way' => d['status'] == 'matched' || d['status'] == 'picked_up',
+                'done' => d['status'] == 'delivered',
+                _ => !active(d),
+              };
+          final list = all.where((d) => match(d, _filter)).toList();
           final delivered = all.where((d) => d['status'] == 'delivered');
           final kg = delivered.fold<num>(0, (s, d) => s + _qty(d));
           return ListView(
@@ -49,13 +57,19 @@ class _DonationsTabState extends State<DonationsTab> {
                 Expanded(child: StatCard(icon: Icons.scale, value: '${fmt(kg)} ${t('kg')}', label: t('Food rescued'), color: W2W.tertiary)),
               ]),
               const SizedBox(height: 14),
-              SegmentedButton<String>(
-                segments: [
-                  ButtonSegment(value: 'active', label: Text(t('Active')), icon: Icon(Icons.schedule)),
-                  ButtonSegment(value: 'history', label: Text(t('History')), icon: Icon(Icons.history)),
-                ],
-                selected: {_filter},
-                onSelectionChanged: (s) => setState(() => _filter = s.first),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(children: [
+                  for (final f in [('active', t('Active')), ('needs', t('Needs a charity')), ('way', t('In progress')), ('done', t('Delivered')), ('history', t('History'))])
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 8),
+                      child: ChoiceChip(
+                        label: Text('${f.$2} (${all.where((d) => match(d, f.$1)).length})'),
+                        selected: _filter == f.$1,
+                        onSelected: (_) => setState(() => _filter = f.$1),
+                      ),
+                    ),
+                ]),
               ),
               const SizedBox(height: 12),
               if (list.isEmpty)
@@ -80,58 +94,96 @@ class _DonationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final items = List<Json>.from(d['donation_item']);
-    final allocs = List<Json>.from(d['donation_allocation']);
     final qty = items.fold<num>(0, (s, i) => s + n(i['quantity']));
-    final names = items.map((i) => ((i['inventory'] as Map?)?['food_item'] as Map?)?['name'] ?? '').toSet().join(', ');
-    final charity = allocs.isEmpty ? null : (allocs.last['charity_profile'] as Map?)?['name'];
+    final names = items.map((i) => ((i['inventory'] as Map?)?['food_item'] as Map?)?['name'] ?? '').toSet().join('، ');
+    final steps = donationSteps(d, t: t, tf: tf, when: (v) => v == null ? null : fmtDateTime(v));
+    final current = steps.where((s) => s.state == StepState2.current).firstOrNull;
+    // 5 milestones shown on the card; the full journey is one tap away
+    final milestones = [t('Created'), t('Matched'), t('Accepted'), t('Picked up'), t('Delivered')];
+    final reached = _reached(d);
+    final ended = d['status'] == 'cancelled' || d['status'] == 'expired';
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Card(
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
-          onTap: d['status'] == 'available'
-              ? () async {
-                  await Navigator.push(context, MaterialPageRoute(builder: (_) => DonationMatchingScreen(donation: d)));
-                  onChanged();
-                }
-              : null,
+          onTap: () async {
+            await Navigator.push(context, MaterialPageRoute(
+                builder: (_) => DonationTrackingScreen(donationId: d['donation_id'] as int, canMatch: true)));
+            onChanged();
+          },
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Text('#DON-${d['donation_id']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                Text('#DON-${d['donation_id']}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                const SizedBox(width: 8),
+                Text(fmtDate(d['donation_date'], year: false), style: const TextStyle(fontSize: 12, color: W2W.onSurfaceVariant)),
                 const Spacer(),
                 StatusChip.forStatus(d['status']),
               ]),
               const SizedBox(height: 6),
-              Text(names, style: const TextStyle(fontSize: 15)),
-              const SizedBox(height: 6),
+              Text(names, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600), maxLines: 2, overflow: TextOverflow.ellipsis),
+              const SizedBox(height: 4),
+              Text('${fmt(qty)} ${t('kg')} · ${tf('Pickup by {date}', {'date': fmtDateTime(d['pickup_deadline'])})}',
+                  style: const TextStyle(fontSize: 13, color: W2W.onSurfaceVariant)),
+              const SizedBox(height: 14),
+              // mini progress
               Row(children: [
-                const Icon(Icons.scale, size: 16, color: W2W.onSurfaceVariant),
-                Text(' ${fmt(qty)} kg   '),
-                const Icon(Icons.schedule, size: 16, color: W2W.onSurfaceVariant),
-                Text(' ${tf('Pickup by {date}', {'date': fmtDateTime(d['pickup_deadline'])})}', style: const TextStyle(fontSize: 13)),
+                for (var i = 0; i < milestones.length; i++) ...[
+                  Icon(i < reached ? Icons.check_circle : (i == reached && !ended ? Icons.radio_button_checked : Icons.circle_outlined),
+                      size: 18, color: i < reached ? W2W.primary : (i == reached && !ended ? W2W.tertiary : W2W.outline)),
+                  if (i < milestones.length - 1)
+                    Expanded(child: Container(height: 2, color: i < reached - 1 ? W2W.primary : const Color(0xFFDCEFE7))),
+                ],
               ]),
-              if (charity != null) ...[
-                const SizedBox(height: 6),
-                Row(children: [
-                  const Icon(Icons.favorite, size: 16, color: W2W.primary),
-                  Text(' $charity', style: const TextStyle(fontWeight: FontWeight.w600)),
+              const SizedBox(height: 4),
+              Row(children: [
+                for (var i = 0; i < milestones.length; i++)
+                  Expanded(
+                    child: Text(milestones[i],
+                        textAlign: i == 0 ? TextAlign.start : (i == milestones.length - 1 ? TextAlign.end : TextAlign.center),
+                        style: TextStyle(fontSize: 10, color: i < reached ? W2W.primary : W2W.onSurfaceVariant, fontWeight: i == reached ? FontWeight.w700 : FontWeight.w500)),
+                  ),
+              ]),
+              const SizedBox(height: 10),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                decoration: BoxDecoration(color: ended ? W2W.errorContainer : W2W.surfaceLow, borderRadius: BorderRadius.circular(10)),
+                child: Row(children: [
+                  Icon(d['status'] == 'available' ? Icons.auto_awesome : (ended ? Icons.info_outline : Icons.near_me_outlined),
+                      size: 16, color: ended ? W2W.error : W2W.primary),
                   const SizedBox(width: 6),
-                  StatusChip.forStatus(allocs.last['status']),
+                  Expanded(
+                    child: Text(
+                      d['status'] == 'available'
+                          ? t('Tap to find the best charity')
+                          : (current == null ? (ended ? pretty(d['status']) : t('Delivered – thank you for saving this food')) : tf('Now: {step}', {'step': current.title})),
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: ended ? W2W.error : W2W.primary),
+                    ),
+                  ),
+                  Icon(Icons.chevron_right, size: 18, color: ended ? W2W.error : W2W.primary),
                 ]),
-              ],
-              if (d['status'] == 'available') ...[
-                const SizedBox(height: 10),
-                Row(children: [
-                  Icon(Icons.auto_awesome, size: 16, color: W2W.primary),
-                  Text(' ${t('Tap to find the best charity')}', style: TextStyle(color: W2W.primary, fontWeight: FontWeight.w600)),
-                ]),
-              ],
+              ),
             ]),
           ),
         ),
       ),
     );
+  }
+
+  /// How many of the 5 milestones are done.
+  static int _reached(Json d) {
+    final allocs = List<Json>.from(d['donation_allocation'] ?? const []).where((a) => a['status'] != 'rejected').toList();
+    final a = allocs.lastOrNull;
+    final dl = a?['delivery'];
+    final delivery = dl is List ? (dl.isEmpty ? null : dl.first as Map) : dl as Map?;
+    final ds = '${delivery?['status'] ?? ''}';
+    if (d['status'] == 'delivered' || ds == 'delivered') return 5;
+    if (ds == 'picked_up' || ds == 'in_transit' || d['status'] == 'picked_up') return 4;
+    if (a != null && (a['status'] == 'accepted' || a['status'] == 'completed')) return 3;
+    if (a != null) return 2;
+    return 1;
   }
 }

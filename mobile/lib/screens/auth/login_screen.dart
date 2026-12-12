@@ -3,6 +3,7 @@ import '../../l10n.dart';
 import '../../data/repo.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/auth_header.dart';
 import 'register_screen.dart';
 import 'forgot_password_screen.dart';
 
@@ -35,74 +36,79 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+      body: SingleChildScrollView(
+        child: Column(children: [
+          AuthHeader(title: t('Welcome back'), subtitle: t('Sign in to keep good food out of the bin')),
+          Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Form(
-                key: _form,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Align(alignment: AlignmentDirectional.centerEnd, child: LanguageButton()),
-                    Image.asset('assets/logo_mark.png', height: 90),
-                    const SizedBox(height: 16),
-                    Text(t('Welcome back'), textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineLarge),
-                    const SizedBox(height: 6),
-                    Text(t('Sign in to keep good food out of the bin'),
-                        textAlign: TextAlign.center, style: TextStyle(color: W2W.onSurfaceVariant)),
-                    const SizedBox(height: 32),
-                    TextFormField(
-                      controller: _email,
-                      keyboardType: TextInputType.emailAddress,
-                      decoration: InputDecoration(labelText: t('Email'), prefixIcon: Icon(Icons.mail_outline)),
-                      validator: (v) => (v == null || !v.contains('@')) ? t('Enter a valid email') : null,
-                    ),
-                    const SizedBox(height: 14),
-                    TextFormField(
-                      controller: _password,
-                      obscureText: _hide,
-                      decoration: InputDecoration(
-                        labelText: t('Password'),
-                        prefixIcon: const Icon(Icons.lock_outline),
-                        suffixIcon: IconButton(
-                          icon: Icon(_hide ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-                          onPressed: () => setState(() => _hide = !_hide),
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+                child: Form(
+                  key: _form,
+                  child: AutofillGroup(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      TextFormField(
+                        controller: _email,
+                        keyboardType: TextInputType.emailAddress,
+                        autofillHints: const [AutofillHints.email],
+                        textInputAction: TextInputAction.next,
+                        decoration: InputDecoration(labelText: t('Email'), prefixIcon: const Icon(Icons.mail_outline)),
+                        validator: (v) => RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch((v ?? '').trim()) ? null : t('Enter a valid email'),
+                      ),
+                      const SizedBox(height: 14),
+                      TextFormField(
+                        controller: _password,
+                        obscureText: _hide,
+                        autofillHints: const [AutofillHints.password],
+                        decoration: InputDecoration(
+                          labelText: t('Password'),
+                          prefixIcon: const Icon(Icons.lock_outline),
+                          suffixIcon: IconButton(
+                            tooltip: _hide ? t('Show password') : t('Hide password'),
+                            icon: Icon(_hide ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                            onPressed: () => setState(() => _hide = !_hide),
+                          ),
+                        ),
+                        validator: (v) => (v == null || v.length < 6) ? t('At least 6 characters') : null,
+                        onFieldSubmitted: (_) => _login(),
+                      ),
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: TextButton(
+                          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ForgotPasswordScreen())),
+                          child: Text(t('Forgot password?')),
                         ),
                       ),
-                      validator: (v) => (v == null || v.length < 6) ? t('At least 6 characters') : null,
-                      onFieldSubmitted: (_) => _login(),
-                    ),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ForgotPasswordScreen())),
-                        child: Text(t('Forgot password?')),
+                      const SizedBox(height: 8),
+                      FilledButton.icon(
+                        onPressed: _busy ? null : _login,
+                        icon: _busy
+                            ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                            : const Icon(Icons.login),
+                        label: Text(t('Login')),
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    FilledButton(
-                      onPressed: _busy ? null : _login,
-                      child: _busy
-                          ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                          : Text(t('Login')),
-                    ),
-                    const SizedBox(height: 20),
-                    Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Text(t("Don't have an account?")),
-                      TextButton(
+                      const SizedBox(height: 22),
+                      Row(children: [
+                        const Expanded(child: Divider()),
+                        Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: Text(t('New here?'), style: const TextStyle(color: W2W.onSurfaceVariant))),
+                        const Expanded(child: Divider()),
+                      ]),
+                      const SizedBox(height: 14),
+                      OutlinedButton.icon(
                         onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RegisterScreen())),
-                        child: Text(t('Register')),
+                        icon: const Icon(Icons.person_add_alt),
+                        label: Text(t('Create an account')),
                       ),
+                      const SizedBox(height: 32),
+                      const ValueStrip(),
                     ]),
-                  ],
+                  ),
                 ),
               ),
             ),
           ),
-        ),
+        ]),
       ),
     );
   }

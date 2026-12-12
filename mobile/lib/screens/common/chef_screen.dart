@@ -8,8 +8,10 @@ import '../../widgets/common.dart';
 /// "Ask the Chef" chatbot: the user says what food they have, the bot suggests recipes
 /// from the recipe knowledge base (database function suggest_recipes).
 class ChefScreen extends StatefulWidget {
-  const ChefScreen({super.key, this.canUseInventory = false});
+  const ChefScreen({super.key, this.canUseInventory = false, this.startWith});
   final bool canUseInventory;
+  /// Food item name to ask about right away (from the inventory card).
+  final String? startWith;
 
   @override
   State<ChefScreen> createState() => _ChefScreenState();
@@ -39,6 +41,11 @@ class _ChefScreenState extends State<ChefScreen> {
     super.initState();
     _msgs.add(_Msg.bot(t("Hi! I'm your Waste2Worth chef Tell me what food you have and I'll suggest what you can cook with it, so nothing goes to waste.")));
     _msgs.add(_Msg.bot(t('Recipes with pork or alcohol are hidden, and you can filter by breakfast, main dish, desserts or vegetarian below.')));
+    final start = widget.startWith;
+    if (start != null) {
+      final key = keywordForFoodItem(start);
+      WidgetsBinding.instance.addPostFrameCallback((_) => _ask(tf('What can I cook with {item}?', {'item': start}), have: key == null ? null : [key]));
+    }
   }
 
   String _label(String en) => isAr ? arabicLabel(en) : en;
@@ -127,16 +134,30 @@ class _ChefScreenState extends State<ChefScreen> {
             itemBuilder: (context, i) {
               if (i == _msgs.length) return const _Typing();
               final m = _msgs[i];
+              // the avatar only on the first of several bot messages in a row
+              final firstOfGroup = i == 0 || _msgs[i - 1].fromUser != m.fromUser;
               return Column(
                 crossAxisAlignment: m.fromUser ? CrossAxisAlignment.end : CrossAxisAlignment.start,
                 children: [
-                  _Bubble(text: m.text, fromUser: m.fromUser),
-                  for (final r in m.recipes) _RecipeCard(r: r, have: m.have, label: _label),
+                  _Bubble(text: m.text, fromUser: m.fromUser, showAvatar: firstOfGroup),
+                  if (m.recipes.isNotEmpty)
+                    SizedBox(
+                      height: 236,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsetsDirectional.only(start: 40, top: 4, bottom: 8),
+                        itemCount: m.recipes.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 10),
+                        itemBuilder: (_, k) => _RecipeCard(r: m.recipes[k], have: m.have, label: _label),
+                      ),
+                    ),
                 ],
               );
             },
           ),
         ),
+        const Divider(height: 1),
+        const SizedBox(height: 8),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -166,18 +187,35 @@ class _ChefScreenState extends State<ChefScreen> {
           top: false,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-            child: Row(children: [
-              Expanded(
-                child: TextField(
-                  controller: _input,
-                  textInputAction: TextInputAction.send,
-                  onSubmitted: (_) => _send(),
-                  decoration: InputDecoration(hintText: t('e.g. I have eggs, potatoes and onion'), isDense: true),
-                ),
+            child: Container(
+              padding: const EdgeInsetsDirectional.only(start: 16, end: 6),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(28),
+                border: Border.all(color: const Color(0xFFDCEFE7)),
+                boxShadow: [BoxShadow(color: W2W.primary.withValues(alpha: .06), blurRadius: 12, offset: const Offset(0, 4))],
               ),
-              const SizedBox(width: 8),
-              IconButton.filled(onPressed: _busy ? null : _send, icon: const Icon(Icons.send)),
-            ]),
+              child: Row(children: [
+                const Icon(Icons.restaurant_menu, color: W2W.onSurfaceVariant, size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextField(
+                    controller: _input,
+                    textInputAction: TextInputAction.send,
+                    onSubmitted: (_) => _send(),
+                    decoration: InputDecoration(
+                      hintText: t('e.g. I have eggs, potatoes and onion'),
+                      isDense: true,
+                      filled: false,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                    ),
+                  ),
+                ),
+                IconButton.filled(onPressed: _busy ? null : _send, icon: const Icon(Icons.arrow_upward_rounded)),
+              ]),
+            ),
           ),
         ),
       ]),
@@ -186,39 +224,86 @@ class _ChefScreenState extends State<ChefScreen> {
 }
 
 class _Bubble extends StatelessWidget {
-  const _Bubble({required this.text, required this.fromUser});
+  const _Bubble({required this.text, required this.fromUser, this.showAvatar = true});
   final String text;
   final bool fromUser;
+  final bool showAvatar;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: 4),
+    const r = Radius.circular(18), small = Radius.circular(4);
+    final bubble = Container(
+      margin: const EdgeInsets.symmetric(vertical: 3),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * .8),
+      constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * .75),
       decoration: BoxDecoration(
         color: fromUser ? W2W.primary : Colors.white,
         border: fromUser ? null : Border.all(color: const Color(0xFFDCEFE7)),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadiusDirectional.only(
+          topStart: fromUser ? r : (showAvatar ? small : r),
+          topEnd: fromUser ? (showAvatar ? small : r) : r,
+          bottomStart: r,
+          bottomEnd: r,
+        ),
       ),
-      child: Text(text, style: TextStyle(color: fromUser ? Colors.white : W2W.onSurface, fontSize: 15)),
+      child: Text(text, style: TextStyle(color: fromUser ? Colors.white : W2W.onSurface, fontSize: 15, height: 1.4)),
     );
+    if (fromUser) return bubble;
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+      SizedBox(
+        width: 32,
+        child: showAvatar
+            ? const CircleAvatar(radius: 14, backgroundColor: W2W.surfaceLow, child: Icon(Icons.soup_kitchen_outlined, size: 16, color: W2W.primary))
+            : null,
+      ),
+      const SizedBox(width: 6),
+      Flexible(child: bubble),
+    ]);
   }
 }
 
-class _Typing extends StatelessWidget {
+class _Typing extends StatefulWidget {
   const _Typing();
+
+  @override
+  State<_Typing> createState() => _TypingState();
+}
+
+class _TypingState extends State<_Typing> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => Align(
         alignment: AlignmentDirectional.centerStart,
         child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
-            const SizedBox(width: 8),
-            Text(t('The chef is thinking…'), style: const TextStyle(color: W2W.onSurfaceVariant)),
-          ]),
+          padding: const EdgeInsetsDirectional.only(start: 38, top: 4, bottom: 4),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFDCEFE7)), borderRadius: BorderRadius.circular(18)),
+            child: AnimatedBuilder(
+              animation: _c,
+              builder: (_, _) => Row(mainAxisSize: MainAxisSize.min, children: [
+                for (var i = 0; i < 3; i++)
+                  Container(
+                    width: 7,
+                    height: 7,
+                    margin: const EdgeInsets.symmetric(horizontal: 2),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: W2W.primary.withValues(alpha: (((_c.value * 3 - i) % 3) < 1 ? 1.0 : .3)),
+                    ),
+                  ),
+                const SizedBox(width: 8),
+                Text(t('The chef is thinking…'), style: const TextStyle(color: W2W.onSurfaceVariant, fontSize: 13)),
+              ]),
+            ),
+          ),
         ),
       );
 }
@@ -229,33 +314,71 @@ class _RecipeCard extends StatelessWidget {
   final List<String> have;
   final String Function(String) label;
 
+  static const _bands = [Color(0xFF156A5C), Color(0xFF8E4E18), Color(0xFF2E7D6B), Color(0xFFB0642A), Color(0xFF3F6F63)];
+
   @override
   Widget build(BuildContext context) {
     final missing = List<String>.from(r['missing'] ?? const []);
-    return Container(
-      width: MediaQuery.of(context).size.width * .85,
-      margin: const EdgeInsets.symmetric(vertical: 4),
+    final pct = n(r['match_pct']);
+    final band = _bands[(r['recipe_id'] as int? ?? 0) % _bands.length];
+    return SizedBox(
+      width: 230,
       child: Card(
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
           onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => RecipeScreen(id: r['recipe_id'] as int, have: have))),
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(_title(r['name']), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-              const SizedBox(height: 6),
-              Wrap(spacing: 6, runSpacing: 6, children: [
-                StatusChip('${r['minutes']} ${t('min')}', color: W2W.tertiary, icon: Icons.schedule_rounded),
-                StatusChip(tf('{n}% you have', {'n': r['match_pct']})),
-                if (r['rating_avg'] != null) StatusChip(n(r['rating_avg']).toStringAsFixed(1), color: W2W.warning, icon: Icons.star_rounded),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Container(
+              height: 64,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(gradient: LinearGradient(colors: [band, band.withValues(alpha: .7)])),
+              child: Row(children: [
+                const Icon(Icons.restaurant, color: Colors.white, size: 26),
+                const Spacer(),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(12)),
+                  child: Text(tf('{n}% you have', {'n': pct.round()}), style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
+                ),
               ]),
-              const SizedBox(height: 6),
-              Text(
-                missing.isEmpty ? t('You have everything you need') : tf('You still need: {items}', {'items': missing.take(5).join(', ')}),
-                style: const TextStyle(fontSize: 13, color: W2W.onSurfaceVariant),
-              ),
-            ]),
-          ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(_title(r['name']), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, height: 1.25)),
+                const SizedBox(height: 8),
+                Row(children: [
+                  const Icon(Icons.schedule_rounded, size: 14, color: W2W.tertiary),
+                  Text(' ${r['minutes']} ${t('min')}', style: const TextStyle(fontSize: 12, color: W2W.tertiary, fontWeight: FontWeight.w600)),
+                  const SizedBox(width: 10),
+                  if (r['rating_avg'] != null) ...[
+                    const Icon(Icons.star_rounded, size: 15, color: W2W.warning),
+                    Text(' ${n(r['rating_avg']).toStringAsFixed(1)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                  ],
+                ]),
+                const SizedBox(height: 8),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(value: pct / 100, minHeight: 5, backgroundColor: W2W.surfaceLow, color: W2W.primary),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  missing.isEmpty ? t('You have everything you need') : tf('You still need: {items}', {'items': missing.take(3).join('، ')}),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, color: missing.isEmpty ? W2W.primary : W2W.onSurfaceVariant, fontWeight: missing.isEmpty ? FontWeight.w700 : FontWeight.w400),
+                ),
+              ]),
+            ),
+            const Spacer(),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+              child: Row(children: [
+                Text(t('View recipe'), style: const TextStyle(color: W2W.primary, fontWeight: FontWeight.w700, fontSize: 13)),
+                const Icon(Icons.chevron_right, size: 18, color: W2W.primary),
+              ]),
+            ),
+          ]),
         ),
       ),
     );

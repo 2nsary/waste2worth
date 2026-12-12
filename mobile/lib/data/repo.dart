@@ -112,6 +112,15 @@ class Repo {
 
   static Future<int> refreshForecasts() async => n(await db.rpc('refresh_forecasts', params: {'p_days': 7})).toInt();
 
+  /// Correct the counted quantity of a batch (stock take).
+  static Future<void> setInventoryQuantity(int id, num qty) async {
+    await db.from('inventory').update({'quantity': qty}).eq('inventory_id', id);
+    changed();
+  }
+
+  static Future<bool> batchExists(int branchId, String batch) async =>
+      (await db.from('inventory').select('inventory_id').eq('branch_id', branchId).eq('batch_number', batch.trim()).limit(1)).isNotEmpty;
+
   // ---------------- waste ----------------
   static Future<void> recordWaste(Json data) async {
     await db.from('waste_record').insert(data);
@@ -150,6 +159,19 @@ class Repo {
       .inFilter('status', ['suggested', 'approved'])
       .order('end_date');
 
+  /// Start a discount on one batch straight from the inventory card.
+  static Future<void> createDiscount({required int inventoryId, required num percentage, required num price, required String endDate, String status = 'approved'}) async {
+    await db.from('price_discount').insert({
+      'inventory_id': inventoryId, 'percentage': percentage, 'original_price': price, 'end_date': endDate, 'status': status,
+    });
+    changed();
+  }
+
+  static Future<void> setDiscountPercentage(int id, num percentage) async {
+    await db.from('price_discount').update({'percentage': percentage}).eq('discount_id', id);
+    changed();
+  }
+
   static Future<void> setDiscountStatus(int id, String status) async {
     await db.from('price_discount').update({'status': status}).eq('discount_id', id);
     changed();
@@ -158,7 +180,11 @@ class Repo {
   // ---------------- donations ----------------
   static const _donationSelect =
       '*, branch(name, street, city), donation_item(quantity, unit, inventory(food_item(name, food_category(name)))), '
-      'donation_allocation(allocation_id, status, quantity, match_score, charity_profile(name))';
+      'donation_allocation(allocation_id, allocation_date, status, quantity, match_score, charity_profile(name, city), '
+      'delivery(delivery_id, status, driver_name, tracking_number, pickup_time, delivery_time, food_safety_check(check_time, compliance_status, temperature_c)))';
+
+  /// One donation with everything needed to draw its tracking timeline.
+  static Future<Json?> donationById(int id) => db.from('donation').select(_donationSelect).eq('donation_id', id).maybeSingle();
 
   static Future<List<Json>> donations(int branchId) =>
       db.from('donation').select(_donationSelect).eq('branch_id', branchId).order('donation_date', ascending: false).limit(60);
@@ -225,7 +251,8 @@ class Repo {
   // ---------------- driver side ----------------
   static const _deliverySelect =
       '*, donation_allocation(quantity, charity_profile(name, street, city, latitude, longitude), '
-      'donation(pickup_deadline, branch(name, street, city, latitude, longitude)))';
+      'donation(donation_id, pickup_deadline, branch(name, street, city, latitude, longitude), '
+      'donation_item(quantity, unit, inventory(food_item(name, food_category(name))))))';
 
   static Future<List<Json>> openDeliveries() => db
       .from('delivery')
@@ -281,6 +308,11 @@ class Repo {
     changed();
   }
 
+  static Future<void> markAllRead() async {
+    await db.from('notification').update({'is_read': true}).eq('user_id', uid!).eq('is_read', false);
+    changed();
+  }
+
   static Future<int> unreadCount() async {
     if (uid == null) return 0;
     final r = await db.from('notification').select('notification_id').eq('user_id', uid!).eq('is_read', false);
@@ -325,4 +357,9 @@ class Repo {
   static Future<void> updateProfile(Json data) => db.from('app_user').update(data).eq('user_id', uid!);
 
   static Future<List<Json>> myPhones() => db.from('user_phone_number').select().eq('user_id', uid!);
+
+  static Future<void> setPhone(String phone) async {
+    await db.from('user_phone_number').delete().eq('user_id', uid!);
+    if (phone.trim().isNotEmpty) await db.from('user_phone_number').insert({'user_id': uid, 'phone_number': phone.trim()});
+  }
 }

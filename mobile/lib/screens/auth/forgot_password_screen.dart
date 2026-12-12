@@ -3,6 +3,7 @@ import '../../l10n.dart';
 import '../../data/repo.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/auth_header.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -17,7 +18,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   bool _busy = false;
 
   Future<void> _send() async {
-    if (!_email.text.contains('@')) return toast(context, t('Enter a valid email'), error: true);
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(_email.text.trim())) return toast(context, t('Enter a valid email'), error: true);
     setState(() => _busy = true);
     try {
       await Repo.resetPassword(_email.text);
@@ -32,30 +33,29 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(),
       body: ListView(
-        padding: const EdgeInsets.all(24),
+        padding: EdgeInsets.zero,
         children: [
-          const Icon(Icons.lock_reset, size: 64, color: W2W.primary),
-          const SizedBox(height: 16),
-          Text(t('Reset your password'), textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium),
-          const SizedBox(height: 8),
-          Text(
-            _sent ? t('Check your inbox – we sent you a link to choose a new password.') : t('Enter the email you registered with and we will send you a reset link.'),
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: W2W.onSurfaceVariant),
+          AuthHeader(showBack: true, title: t('Reset your password'),
+              subtitle: _sent ? t('Check your inbox – we sent you a link to choose a new password.') : t('Enter the email you registered with and we will send you a reset link.')),
+          Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (!_sent) ...[
+                TextField(
+                  controller: _email,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: InputDecoration(labelText: t('Email'), prefixIcon: const Icon(Icons.mail_outline)),
+                ),
+                const SizedBox(height: 20),
+                FilledButton.icon(onPressed: _busy ? null : _send, icon: const Icon(Icons.send_outlined), label: Text(t('Send reset link'))),
+              ] else ...[
+                const Icon(Icons.mark_email_read_outlined, size: 64, color: W2W.primary),
+                const SizedBox(height: 16),
+                FilledButton(onPressed: () => Navigator.pop(context), child: Text(t('Back to login'))),
+              ],
+            ]),
           ),
-          const SizedBox(height: 28),
-          if (!_sent) ...[
-            TextField(
-              controller: _email,
-              keyboardType: TextInputType.emailAddress,
-              decoration: InputDecoration(labelText: t('Email'), prefixIcon: Icon(Icons.mail_outline)),
-            ),
-            const SizedBox(height: 20),
-            FilledButton(onPressed: _busy ? null : _send, child: Text(t('Send reset link'))),
-          ] else
-            FilledButton(onPressed: () => Navigator.pop(context), child: Text(t('Back to login'))),
         ],
       ),
     );

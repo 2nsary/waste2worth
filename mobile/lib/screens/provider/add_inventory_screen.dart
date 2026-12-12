@@ -27,6 +27,7 @@ class _AddInventoryScreenState extends State<AddInventoryScreen> {
   DateTime _received = DateTime.now();
   DateTime _expiry = DateTime.now().add(const Duration(days: 5));
   bool _busy = false;
+  bool _tried = false;
   int _added = 0;
 
   static String _newBatch() => 'B-${DateTime.now().millisecondsSinceEpoch % 1000000}';
@@ -79,12 +80,20 @@ class _AddInventoryScreenState extends State<AddInventoryScreen> {
   }
 
   Future<void> _save({bool another = false}) async {
+    setState(() => _tried = true);
+    final formOk = _form.currentState!.validate();
     if (_item == null) return toast(context, t('Choose the food item first – start typing its name.'), error: true);
-    if (!_form.currentState!.validate()) return;
-    if (_expiry.isBefore(DateUtils.dateOnly(_received))) {
-      return toast(context, t('The expiry date is before the received date. Pick a later expiry date.'), error: true);
-    }
+    if (!formOk) return;
+    final dateError = _dateError;
+    if (dateError != null) return toast(context, dateError, error: true);
     setState(() => _busy = true);
+    if (await Repo.batchExists(widget.branch['branch_id'] as int, _batch.text)) {
+      if (mounted) {
+        setState(() => _busy = false);
+        toast(context, t('This batch number already exists in this branch. Use another number.'), error: true);
+      }
+      return;
+    }
     final qty = num.parse(_qty.text);
     try {
       await Repo.addInventory({
@@ -104,6 +113,7 @@ class _AddInventoryScreenState extends State<AddInventoryScreen> {
         // keep the dates, clear the rest, ready for the next batch
         setState(() {
           _item = null;
+          _tried = false;
           _search.clear();
           _qty.clear();
           _price.clear();
@@ -119,9 +129,22 @@ class _AddInventoryScreenState extends State<AddInventoryScreen> {
     }
   }
 
+  /// Problems with the dates, shown under the date field and checked before saving.
+  String? get _dateError {
+    final today = DateUtils.dateOnly(DateTime.now());
+    if (DateUtils.dateOnly(_expiry).isBefore(today)) return t('This food has already expired. Record it as waste instead of adding it.');
+    if (DateUtils.dateOnly(_expiry).isBefore(DateUtils.dateOnly(_received))) {
+      return t('The expiry date is before the received date. Pick a later expiry date.');
+    }
+    if (DateUtils.dateOnly(_received).isAfter(today)) return t('The received date cannot be in the future.');
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final unit = _item == null ? '' : unitLabel(_item!['unit']);
+    final dateError = _dateError;
+    final qtyValue = num.tryParse(_qty.text.replaceAll(',', '.'));
     final daysLeft = DateUtils.dateOnly(_expiry).difference(DateUtils.dateOnly(DateTime.now())).inDays;
     return Scaffold(
         appBar: AppBar(
@@ -155,6 +178,8 @@ class _AddInventoryScreenState extends State<AddInventoryScreen> {
                       hintText: t('Start typing, e.g. Tomatoes'),
                       prefixIcon: const Icon(Icons.search),
                       suffixIcon: _item == null ? null : const Icon(Icons.check_circle, color: W2W.primary),
+                      errorText: _tried && _item == null ? t('Choose an item from the list') : null,
+                      helperText: _item == null ? null : '${t(_category(_item!))} · ${unitLabel(_item!['unit'])}',
                     ),
                     onChanged: (_) {
                       if (_item != null) setState(() => _item = null);
@@ -193,7 +218,14 @@ class _AddInventoryScreenState extends State<AddInventoryScreen> {
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
                 decoration: InputDecoration(hintText: '0', suffixText: unit),
-                validator: (v) => (num.tryParse(v ?? '') ?? 0) > 0 ? null : t('Enter a quantity greater than 0'),
+                autovalidateMode: AutovalidateMode.onUserInteraction,
+                onChanged: (_) => setState(() {}),
+                validator: (v) {
+                  final q = num.tryParse((v ?? '').replaceAll(',', '.'));
+                  if (q == null || q <= 0) return t('Enter a quantity greater than 0');
+                  if (q > 100000) return t('That is too much for one batch – check the number');
+                  return null;
+                },
               ),
               const SizedBox(height: 20),
               // 3. expiry – suggested from the food type, one tap to change
@@ -219,6 +251,18 @@ class _AddInventoryScreenState extends State<AddInventoryScreen> {
                     onSelected: (_) => setState(() => _expiry = DateUtils.dateOnly(DateTime.now()).add(Duration(days: d))),
                   ),
               ]),
+              if (dateError != null || daysLeft <= 1)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Row(children: [
+                    Icon(dateError != null ? Icons.error_outline : Icons.info_outline, size: 16, color: dateError != null ? W2W.error : W2W.tertiary),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(dateError ?? t('Expires very soon – consider donating it today.'),
+                          style: TextStyle(fontSize: 12, color: dateError != null ? W2W.error : W2W.tertiary, fontWeight: FontWeight.w600)),
+                    ),
+                  ]),
+                ),
               const SizedBox(height: 8),
               // optional details
               Card(
@@ -253,7 +297,23 @@ class _AddInventoryScreenState extends State<AddInventoryScreen> {
                   ],
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
+              // what will be saved – one last look before saving
+              if (_item != null && qtyValue != null && qtyValue > 0 && dateError == null)
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: W2W.surfaceLow, borderRadius: BorderRadius.circular(12)),
+                  child: Row(children: [
+                    CategoryIcon(_category(_item!)),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(tf('{q} of {item} · expires {date}', {'q': qtyText(qtyValue, _item!['unit']), 'item': _item!['name'], 'date': fmtDate(_expiry.toIso8601String(), year: false)}),
+                          style: const TextStyle(fontWeight: FontWeight.w600)),
+                    ),
+                    const Icon(Icons.check_circle, color: W2W.primary),
+                  ]),
+                ),
+              const SizedBox(height: 16),
               FilledButton(
                 onPressed: _busy ? null : () => _save(),
                 child: _busy

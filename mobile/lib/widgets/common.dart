@@ -66,6 +66,7 @@ String errorText(Object e) {
   if (raw.contains('Failed host lookup') || raw.contains('SocketException') || raw.contains('Failed to fetch')) {
     return t('No internet connection. Check your connection and try again.');
   }
+  if (raw.contains('duplicate key') && raw.contains('batch')) return t('This batch number already exists in this branch. Use another number.');
   if (raw.contains('violates check constraint')) return t('Some values are not valid. Check the numbers and dates.');
   return raw;
 }

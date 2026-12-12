@@ -3,7 +3,11 @@ import '../../l10n.dart';
 import '../../data/repo.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
+import 'dart:math' as math;
+import 'package:url_launcher/url_launcher.dart';
+import '../../widgets/timeline.dart';
 import '../common/profile_screen.dart';
+import 'safety_check_screen.dart';
 
 /// Driver home: open delivery jobs, my deliveries, delivery details with status updates & food safety check (FR 6).
 class DriverShell extends StatefulWidget {
@@ -63,9 +67,14 @@ class _DeliveryList extends StatelessWidget {
             message: open ? t('New jobs appear when a charity accepts a donation.') : t('Accept a job from the Available tab.'),
           );
         }
+        final active = rows.where((d) => d['status'] != 'delivered' && d['status'] != 'failed').length;
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            Text(open ? t('Available jobs') : t('My deliveries'), style: Theme.of(context).textTheme.headlineMedium),
+            Text(open ? tf('{n} jobs waiting for a driver', {'n': rows.length}) : tf('{n} in progress · {d} delivered', {'n': active, 'd': rows.length - active}),
+                style: const TextStyle(color: W2W.onSurfaceVariant)),
+            const SizedBox(height: 12),
             for (final d in rows)
               _DeliveryCard(
                 d: d,
@@ -81,18 +90,53 @@ class _DeliveryList extends StatelessWidget {
   }
 }
 
+
+/// Short helpers shared by the card and the details screen.
+Map _alloc(Json d) => (d['donation_allocation'] ?? {}) as Map;
+Map _charity(Json d) => (_alloc(d)['charity_profile'] ?? {}) as Map;
+Map _donation(Json d) => (_alloc(d)['donation'] ?? {}) as Map;
+Map _branch(Json d) => (_donation(d)['branch'] ?? {}) as Map;
+
+num? _tripKm(Json d) {
+  final a = _branch(d), b = _charity(d);
+  if ([a['latitude'], a['longitude'], b['latitude'], b['longitude']].contains(null)) return null;
+  double r(num v) => v * math.pi / 180;
+  final dLat = r(n(b['latitude']) - n(a['latitude'])), dLng = r(n(b['longitude']) - n(a['longitude']));
+  final h = math.pow(math.sin(dLat / 2), 2) + math.cos(r(n(a['latitude']))) * math.cos(r(n(b['latitude']))) * math.pow(math.sin(dLng / 2), 2);
+  return 6371 * 2 * math.asin(math.sqrt(h));
+}
+
+/// "in 3 h" / "late by 20 min" for the pickup deadline.
+(String, Color) _deadline(dynamic v) {
+  final d = DateTime.tryParse('${v ?? ''}')?.toLocal();
+  if (d == null) return ('-', W2W.onSurfaceVariant);
+  final diff = d.difference(DateTime.now());
+  String span(Duration x) => x.inHours >= 1 ? tf('{n} h', {'n': x.inHours}) : tf('{n} min', {'n': x.inMinutes.clamp(1, 59)});
+  if (diff.isNegative) return (tf('Late by {t}', {'t': span(-diff)}), W2W.error);
+  return (tf('Pick up within {t}', {'t': span(diff)}), diff.inHours < 2 ? W2W.tertiary : W2W.primary);
+}
+
+Set<String> _cats(Json d) => List<Map>.from(_donation(d)['donation_item'] ?? const [])
+    .map((i) => (((i['inventory'] as Map?)?['food_item'] as Map?)?['food_category'] as Map?)?['name'])
+    .whereType<String>()
+    .toSet();
+
 class _DeliveryCard extends StatelessWidget {
   const _DeliveryCard({required this.d, required this.onTap});
   final Json d;
   final VoidCallback onTap;
 
+  static const stages = ['scheduled', 'picked_up', 'in_transit', 'delivered'];
+
   @override
   Widget build(BuildContext context) {
-    final a = (d['donation_allocation'] ?? {}) as Map;
-    final charity = (a['charity_profile'] ?? {}) as Map;
-    final branch = ((a['donation'] ?? {}) as Map)['branch'] as Map? ?? {};
+    final charity = _charity(d), branch = _branch(d);
+    final km = _tripKm(d);
+    final (dl, dlColor) = _deadline(_donation(d)['pickup_deadline']);
+    final idx = stages.indexOf('${d['status']}');
+    final finished = d['status'] == 'delivered';
     return Card(
-      margin: const EdgeInsets.only(bottom: 10),
+      margin: const EdgeInsets.only(bottom: 12),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: onTap,
@@ -100,30 +144,43 @@ class _DeliveryCard extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
+              const Icon(Icons.qr_code_2, size: 18, color: W2W.onSurfaceVariant),
+              const SizedBox(width: 4),
               Text('${d['tracking_number']}', style: const TextStyle(fontWeight: FontWeight.w700)),
               const Spacer(),
               StatusChip.forStatus(d['status']),
             ]),
-            const SizedBox(height: 10),
-            _stop(Icons.storefront, t('Pick up'), '${branch['name'] ?? ''}', '${branch['street'] ?? ''}, ${branch['city'] ?? ''}'),
-            const Padding(padding: EdgeInsets.only(left: 11), child: SizedBox(height: 14, child: VerticalDivider(width: 2, thickness: 2))),
-            _stop(Icons.volunteer_activism, t('Deliver to'), '${charity['name'] ?? ''}', '${charity['street'] ?? ''}, ${charity['city'] ?? ''}'),
-            const SizedBox(height: 8),
-            Text(tf('{qty} kg · pickup by {date}', {'qty': fmt(n(a['quantity'])), 'date': fmtDateTime((a['donation'] as Map?)?['pickup_deadline'])}),
-                style: const TextStyle(color: W2W.onSurfaceVariant, fontSize: 13)),
+            const SizedBox(height: 12),
+            _stop(Icons.storefront, W2W.primary, t('Pick up'), '${branch['name'] ?? ''}', '${branch['street'] ?? ''}, ${branch['city'] ?? ''}'),
+            const Padding(padding: EdgeInsetsDirectional.only(start: 15), child: SizedBox(height: 16, child: VerticalDivider(width: 2, thickness: 2))),
+            _stop(Icons.flag_outlined, W2W.tertiary, t('Deliver to'), '${charity['name'] ?? ''}', '${charity['street'] ?? ''}, ${charity['city'] ?? ''}'),
+            const SizedBox(height: 12),
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              StatusChip(tf('{qty} kg', {'qty': fmt(n(_alloc(d)['quantity']))}), icon: Icons.scale_outlined),
+              if (km != null) StatusChip(tf('{km} km trip', {'km': km.toStringAsFixed(1)}), icon: Icons.route_outlined, color: W2W.onSurfaceVariant),
+              if (!finished) StatusChip(dl, icon: Icons.schedule, color: dlColor),
+              for (final c in _cats(d)) StatusChip(t(c), color: W2W.onSurfaceVariant),
+            ]),
+            if (idx >= 0 && d['driver_id'] != null) ...[
+              const SizedBox(height: 12),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(value: (idx + 1) / stages.length, minHeight: 6, backgroundColor: W2W.surfaceLow),
+              ),
+            ],
           ]),
         ),
       ),
     );
   }
 
-  Widget _stop(IconData icon, String label, String name, String address) => Row(children: [
-        Icon(icon, size: 22, color: W2W.primary),
+  Widget _stop(IconData icon, Color color, String label, String name, String address) => Row(children: [
+        CircleAvatar(radius: 16, backgroundColor: color.withValues(alpha: .12), child: Icon(icon, size: 18, color: color)),
         const SizedBox(width: 10),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(label, style: const TextStyle(fontSize: 11, color: W2W.onSurfaceVariant)),
-            Text(name, style: const TextStyle(fontWeight: FontWeight.w600)),
+            Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
             Text(address, style: const TextStyle(fontSize: 12, color: W2W.onSurfaceVariant)),
           ]),
         ),
@@ -145,9 +202,8 @@ class _DeliveryDetailsScreenState extends State<DeliveryDetailsScreen> {
   List<Json> _checks = [];
   bool _busy = false;
 
-  static const steps = ['scheduled', 'picked_up', 'in_transit', 'delivered'];
-
   int get _id => widget.delivery['delivery_id'] as int;
+  Json get d => widget.delivery;
 
   @override
   void initState() {
@@ -172,157 +228,184 @@ class _DeliveryDetailsScreenState extends State<DeliveryDetailsScreen> {
     }
   }
 
+  Future<void> _openMap(Map place) async {
+    final q = place['latitude'] != null ? '${place['latitude']},${place['longitude']}' : Uri.encodeComponent('${place['street'] ?? ''} ${place['city'] ?? ''}');
+    final ok = await launchUrl(Uri.parse('https://www.google.com/maps/search/?api=1&query=$q'), mode: LaunchMode.externalApplication);
+    if (!ok && mounted) toast(context, t('Could not open the map'), error: true);
+  }
+
+  bool get _passed => _checks.any((c) => c['compliance_status'] == 'passed');
+
+  List<TimelineStep> get _steps {
+    final assigned = _mine || d['driver_id'] != null;
+    final failed = _checks.isNotEmpty && !_passed;
+    final done = [assigned, _passed, ['picked_up', 'in_transit', 'delivered'].contains(_status), ['in_transit', 'delivered'].contains(_status), _status == 'delivered'];
+    final first = done.indexOf(false);
+    StepState2 st(int i) => done[i] ? StepState2.done : (i == first ? StepState2.current : StepState2.todo);
+    final lastPass = _checks.where((c) => c['compliance_status'] == 'passed').lastOrNull;
+    return [
+      TimelineStep(icon: Icons.assignment_turned_in_outlined, title: t('Accept the job'), subtitle: assigned ? '${d['driver_name'] ?? widget.profile['first_name']}' : null, state: st(0)),
+      TimelineStep(icon: Icons.health_and_safety_outlined, title: t('Food safety check at pickup'),
+          subtitle: lastPass != null ? tf('Passed · {temp} °C', {'temp': lastPass['temperature_c']}) : (failed ? t('Last check failed – do not load the food') : t('Check temperature, packaging and food')),
+          time: lastPass != null ? fmtDateTime(lastPass['check_time']) : null,
+          state: failed && !_passed ? StepState2.failed : st(1)),
+      TimelineStep(icon: Icons.inventory_2_outlined, title: t('Pick up the food'), subtitle: '${_branch(d)['name'] ?? ''}', state: st(2)),
+      TimelineStep(icon: Icons.local_shipping_outlined, title: t('On the way'), subtitle: t('Keep chilled items below 5 °C during transport'), state: st(3)),
+      TimelineStep(icon: Icons.flag_outlined, title: t('Deliver to the charity'), subtitle: '${_charity(d)['name'] ?? ''}', state: st(4)),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
-    final a = (widget.delivery['donation_allocation'] ?? {}) as Map;
-    final charity = (a['charity_profile'] ?? {}) as Map;
-    final branch = ((a['donation'] ?? {}) as Map)['branch'] as Map? ?? {};
-    final idx = steps.indexOf(_status);
-    final passed = _checks.any((c) => c['compliance_status'] == 'passed');
+    final charity = _charity(d), branch = _branch(d);
+    final items = List<Map>.from(_donation(d)['donation_item'] ?? const []);
+    final (dl, dlColor) = _deadline(_donation(d)['pickup_deadline']);
+    final km = _tripKm(d);
+    final steps = _steps;
+    final current = steps.where((s) => s.state == StepState2.current || s.state == StepState2.failed).firstOrNull;
     return Scaffold(
-      appBar: AppBar(title: Text('${widget.delivery['tracking_number']}')),
+      appBar: AppBar(title: Text('${d['tracking_number']}')),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 140),
         children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(children: [
-                for (final (i, s) in steps.indexed)
-                  Row(children: [
-                    Icon(i <= idx ? Icons.check_circle : Icons.radio_button_unchecked, color: i <= idx ? W2W.primary : W2W.outline),
-                    const SizedBox(width: 10),
-                    Text(pretty(s), style: TextStyle(fontWeight: i == idx ? FontWeight.w700 : FontWeight.w400)),
-                  ]),
-              ]),
+          // mission header
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [W2W.primary, Color(0xFF1F8A76)]),
+              borderRadius: BorderRadius.circular(18),
             ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(_status == 'delivered' ? t('Mission complete') : t('Your mission'),
+                  style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 4),
+              Text(_status == 'delivered' ? t('Delivered – thank you!') : (current?.title ?? ''),
+                  style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 12),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                _pill(Icons.scale_outlined, tf('{qty} kg', {'qty': fmt(n(_alloc(d)['quantity']))})),
+                if (km != null) _pill(Icons.route_outlined, tf('{km} km trip', {'km': km.toStringAsFixed(1)})),
+                if (_status != 'delivered') _pill(Icons.schedule, dl, warn: dlColor != W2W.primary),
+              ]),
+            ]),
           ),
           SectionTitle(t('Route')),
           Card(
             child: Column(children: [
-              ListTile(
-                leading: const Icon(Icons.storefront, color: W2W.primary),
-                title: Text('${branch['name'] ?? ''}'),
-                subtitle: Text('${branch['street'] ?? ''}, ${branch['city'] ?? ''}'),
-              ),
-              ListTile(
-                leading: const Icon(Icons.volunteer_activism, color: W2W.primary),
-                title: Text('${charity['name'] ?? ''}'),
-                subtitle: Text('${charity['street'] ?? ''}, ${charity['city'] ?? ''}'),
-              ),
-              ListTile(
-                leading: const Icon(Icons.scale, color: W2W.primary),
-                title: Text(tf('{qty} kg of food', {'qty': fmt(n(a['quantity']))})),
-                subtitle: Text(t('Keep chilled items below 5 °C during transport')),
-              ),
+              _place(Icons.storefront, W2W.primary, t('Pick up'), branch),
+              const Divider(indent: 16, endIndent: 16),
+              _place(Icons.flag_outlined, W2W.tertiary, t('Deliver to'), charity),
             ]),
           ),
-          SectionTitle(t('Food safety checks')),
-          if (_checks.isEmpty) Text(t('No check recorded yet. Check the food at pickup before loading.')),
-          for (final c in _checks)
+          if (items.isNotEmpty) ...[
+            SectionTitle(t('What you carry')),
             Card(
-              margin: const EdgeInsets.only(bottom: 8),
-              child: ListTile(
-                leading: Icon(c['compliance_status'] == 'passed' ? Icons.verified : Icons.dangerous,
-                    color: c['compliance_status'] == 'passed' ? W2W.primary : W2W.error),
-                title: Text('${pretty(c['compliance_status'])} · ${c['temperature_c']} °C'),
-                subtitle: Text(tf('Packaging {p} · food {f} · {date}', {'p': pretty(c['packaging_condition']), 'f': pretty(c['food_condition']), 'date': fmtDateTime(c['check_time'])})),
+              child: Column(children: [
+                for (final i in items)
+                  ListTile(
+                    dense: true,
+                    leading: CategoryIcon((((i['inventory'] as Map?)?['food_item'] as Map?)?['food_category'] as Map?)?['name']),
+                    title: Text('${((i['inventory'] as Map?)?['food_item'] as Map?)?['name'] ?? ''}'),
+                    trailing: Text(qtyText(i['quantity'], i['unit']), style: const TextStyle(fontWeight: FontWeight.w700)),
+                  ),
+              ]),
+            ),
+          ],
+          SectionTitle(t('Delivery stages')),
+          Card(child: Padding(padding: const EdgeInsets.all(16), child: TrackTimeline(steps: steps))),
+          if (_checks.isNotEmpty) ...[
+            SectionTitle(t('Food safety checks')),
+            for (final c in _checks)
+              Card(
+                margin: const EdgeInsets.only(bottom: 8),
+                child: ListTile(
+                  leading: Icon(c['compliance_status'] == 'passed' ? Icons.verified : Icons.dangerous,
+                      color: c['compliance_status'] == 'passed' ? W2W.primary : W2W.error),
+                  title: Text('${pretty(c['compliance_status'])} · ${c['temperature_c']} °C'),
+                  subtitle: Text(tf('Packaging {p} · food {f} · {date}',
+                      {'p': pretty(c['packaging_condition']), 'f': pretty(c['food_condition']), 'date': fmtDateTime(c['check_time'])})),
+                ),
               ),
-            ),
-          const SizedBox(height: 20),
-          if (widget.delivery['driver_id'] == null && !_mine)
-            FilledButton.icon(
-              onPressed: _busy
-                  ? null
-                  : () => _run(() async {
-                        await Repo.claimDelivery(_id, widget.profile);
-                        setState(() => _mine = true);
-                      }, t('Job accepted')),
-              icon: const Icon(Icons.check),
-              label: Text(t('Accept this job')),
-            )
-          else if (_mine && _status != 'delivered') ...[
-            OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-              onPressed: _busy ? null : _safetyCheck,
-              icon: const Icon(Icons.health_and_safety_outlined),
-              label: Text(t('Record food safety check')),
-            ),
-            const SizedBox(height: 10),
-            FilledButton(
-              onPressed: _busy || (_status == 'scheduled' && !passed)
-                  ? null
-                  : () {
-                      final next = steps[idx + 1];
-                      _run(() async {
-                        await Repo.setDeliveryStatus(_id, next);
-                        setState(() => _status = next);
-                      }, tf('Status: {s}', {'s': pretty(next)}));
-                    },
-              child: Text(switch (_status) {
-                'scheduled' => passed ? t('Confirm pickup') : t('Pass a safety check to pick up'),
-                'picked_up' => t('Start trip'),
-                _ => t('Confirm delivery'),
-              }),
-            ),
           ],
         ],
       ),
+      bottomSheet: _status == 'delivered' ? null : _actionBar(),
     );
   }
 
-  Future<void> _safetyCheck() async {
-    final temp = TextEditingController(text: '4');
-    String packaging = 'good', food = 'fresh';
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => StatefulBuilder(
-        builder: (c, set) => AlertDialog(
-          title: Text(t('Food safety check')),
-          content: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextField(
-              controller: temp,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
-              decoration: InputDecoration(labelText: t('Temperature'), suffixText: '°C'),
-            ),
-            const SizedBox(height: 10),
-            DropdownButtonFormField<String>(
-              initialValue: packaging,
-              decoration: InputDecoration(labelText: t('Packaging')),
-              items: [for (final v in ['good', 'acceptable', 'damaged']) DropdownMenuItem(value: v, child: Text(pretty(v)))],
-              onChanged: (v) => set(() => packaging = v!),
-            ),
-            const SizedBox(height: 10),
-            DropdownButtonFormField<String>(
-              initialValue: food,
-              decoration: InputDecoration(labelText: t('Food condition')),
-              items: [for (final v in ['fresh', 'acceptable', 'unsafe']) DropdownMenuItem(value: v, child: Text(pretty(v)))],
-              onChanged: (v) => set(() => food = v!),
-            ),
-          ]),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t('Cancel'))),
-            FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(90, 44)), onPressed: () => Navigator.pop(c, true), child: Text(t('Save'))),
-          ],
-        ),
-      ),
-    );
-    if (ok != true) return;
-    final tempValue = num.tryParse(temp.text);
-    if (tempValue == null) {
-      if (mounted) toast(context, t('Enter a valid temperature'), error: true);
-      return;
+  /// One clear next action at the bottom of the screen.
+  Widget? _actionBar() {
+    Widget? main;
+    Widget? second;
+    if (d['driver_id'] == null && !_mine) {
+      main = FilledButton.icon(
+        onPressed: _busy ? null : () => _run(() async {
+              await Repo.claimDelivery(_id, widget.profile);
+              setState(() => _mine = true);
+            }, t('Job accepted')),
+        icon: const Icon(Icons.check),
+        label: Text(t('Accept this job')),
+      );
+    } else if (_mine) {
+      if (_status == 'scheduled' && !_passed) {
+        main = FilledButton.icon(
+          onPressed: _busy ? null : _safetyCheck,
+          icon: const Icon(Icons.health_and_safety_outlined),
+          label: Text(t('Start food safety check')),
+        );
+      } else {
+        const order = ['scheduled', 'picked_up', 'in_transit', 'delivered'];
+        final next = order[order.indexOf(_status) + 1];
+        main = FilledButton.icon(
+          onPressed: _busy
+              ? null
+              : () async {
+                  if (next == 'delivered' &&
+                      !await confirm(context, t('Confirm delivery?'), tf('Confirm that {name} received the food.', {'name': _charity(d)['name'] ?? ''}), ok: t('Delivered'))) {
+                    return;
+                  }
+                  await _run(() async {
+                    await Repo.setDeliveryStatus(_id, next);
+                    setState(() => _status = next);
+                  }, tf('Status: {s}', {'s': pretty(next)}));
+                },
+          icon: Icon(switch (_status) { 'scheduled' => Icons.inventory_2_outlined, 'picked_up' => Icons.local_shipping_outlined, _ => Icons.flag }),
+          label: Text(switch (_status) { 'scheduled' => t('Confirm pickup'), 'picked_up' => t('Start trip'), _ => t('Confirm delivery') }),
+        );
+        if (_status == 'scheduled') {
+          second = TextButton.icon(onPressed: _busy ? null : _safetyCheck, icon: const Icon(Icons.replay, size: 18), label: Text(t('Check again')));
+        }
+      }
     }
-    final passed = food != 'unsafe' && packaging != 'damaged' && tempValue <= 8;
-    await _run(() async {
-      await Repo.addSafetyCheck({
-        'delivery_id': _id,
-        'temperature_c': tempValue,
-        'packaging_condition': packaging,
-        'food_condition': food,
-        'compliance_status': passed ? 'passed' : 'failed',
-      });
-      await _loadChecks();
-    }, passed ? t('Check passed') : t('Check failed – do not deliver this food'));
+    if (main == null) return null;
+    return Container(
+      color: Colors.white,
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+      child: SafeArea(top: false, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [main, ?second])),
+    );
+  }
+
+  Widget _pill(IconData icon, String text, {bool warn = false}) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(color: warn ? W2W.tertiaryContainer : Colors.white24, borderRadius: BorderRadius.circular(20)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 15, color: warn ? W2W.tertiary : Colors.white),
+          const SizedBox(width: 5),
+          Text(text, style: TextStyle(color: warn ? W2W.tertiary : Colors.white, fontWeight: FontWeight.w700, fontSize: 12)),
+        ]),
+      );
+
+  Widget _place(IconData icon, Color color, String label, Map p) => ListTile(
+        leading: CircleAvatar(backgroundColor: color.withValues(alpha: .12), child: Icon(icon, color: color)),
+        title: Text('${p['name'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: Text('$label · ${p['street'] ?? ''}, ${p['city'] ?? ''}'),
+        trailing: IconButton(tooltip: t('Open map'), icon: const Icon(Icons.map_outlined, color: W2W.primary), onPressed: () => _openMap(p)),
+      );
+
+  Future<void> _safetyCheck() async {
+    final passed = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => SafetyCheckScreen(deliveryId: _id, categories: _cats(d))));
+    if (passed == null) return;
+    await _loadChecks();
+    if (mounted) toast(context, passed ? t('Check passed – you can pick up the food') : t('Check failed – do not deliver this food'), error: !passed);
   }
 }
