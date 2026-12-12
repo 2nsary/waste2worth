@@ -16,5 +16,9 @@
 
 Question → requirement mapping: Q4/Q5 → FR 1, Q14 → FR 2, Q8 → FR 1–7 priorities, Q9 → FR 5, Q10 → NFR 6 (explainable AI), Q11 → NFR 2 / food-safety constraint, Q12 → FR 7.
 
-## Analysis
-After responses are collected: download the sheet as CSV → `responses.csv` → run the analysis (charts + summary for the Results chapter).
+## Analysis (80 responses)
+- `responses.csv` – anonymous answers (no timestamps, names or e-mails)
+- `survey_analysis.ipynb` – charts in `results/`, key numbers in `results/key_findings.json`
+- Write-up for the report: `../docs/phase3/results_survey.md`
+
+Headline: 70% waste food weekly or more · usefulness 4.1/5 · 77.5% would donate if pickup is organised · top features: expiry alerts, demand forecasting, charity matching · top concern: food safety (57.5%).

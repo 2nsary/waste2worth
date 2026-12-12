@@ -59,8 +59,8 @@ Legend: `[x]` done · `[ ]` not done yet. Every finished item gets ticked and co
 
 ## 5. Feedback – Questionnaire / Survey (`feedback/`)  — start Fri, collect until Sat night
 - [x] Questionnaire (Google Form) for: students, food providers (restaurants/hotels/supermarkets), doctors, software engineers, general users → [form link](https://docs.google.com/forms/d/e/1FAIpQLSemjeU8ecFIVsPYX6Q0xWnqPmEDrqixYUcuRmDpw-0ifRfdCA/viewform)
-- [ ] Share link and collect responses
-- [ ] Analyze responses (charts + summary)
+- [x] Share link and collect responses
+- [x] Analyze responses (charts + summary) → 80 responses, `feedback/survey_analysis.ipynb`, write-up in `docs/phase3/results_survey.md`
 
 ## 6. Testing (`testing/`)  — Sun morning
 - [ ] Test cases table (functional requirements FR 1–7)
