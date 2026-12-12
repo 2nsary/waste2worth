@@ -4,6 +4,12 @@ const AR = {
   'Turn food waste into': 'حوّل الأكل اللي بيترمي لـ', 'worth': 'قيمة', '.': '.',
   'Waste2Worth helps restaurants, hotels, supermarkets and homes track stock and waste, forecast demand with AI, discount food before it expires, and deliver surplus meals to the charities that need them.':
     'Waste2Worth بيساعد المطاعم والفنادق والسوبر ماركت والبيوت يتابعوا المخزن والهدر، ويعرفوا الطلب هيبقى قد إيه بالذكاء الاصطناعي، ويعملوا خصم قبل ما الصلاحية تخلص، ويوصّلوا الأكل الزيادة للجمعيات اللي محتاجاه.',
+  'Watch the app in 5 minutes': 'شوف الأبلكيشن في 5 دقايق', 'Watch the video': 'شوف الفيديو',
+  'See Waste2Worth in 5 minutes': 'شوف Waste2Worth في 5 دقايق',
+  'From the problem of wasted food to how each user works in the app. Jump to any part, or speed the video up.': 'من مشكلة الأكل اللي بيترمي لحد إزاي كل مستخدم بيشتغل على الأبلكيشن. اختار الجزء اللي يهمك، أو سرّع الفيديو.',
+  'Speed': 'السرعة', 'Voice-over in Egyptian Arabic.': 'التعليق الصوتي بالعربي المصري.',
+  'The problem': 'المشكلة', 'The solution': 'الحل', 'Who uses it': 'مين بيستخدمه', 'Food providers': 'مقدّم الأكل', 'Discounts & donations': 'الخصم والتبرع',
+  'Ask the Chef': 'اسأل الشيف', 'Charities': 'الجمعيات الخيرية', 'Drivers': 'السواقين', 'Admin': 'الأدمن', 'The results': 'النتيجة',
   'Open the app': 'افتح الأبلكيشن', 'Admin dashboard': 'لوحة الأدمن', 'Download Android APK': 'نزّل أبلكيشن الأندرويد',
   'Inventory & expiry': 'المخزن والصلاحية', 'Every batch tracked with expiry alerts, so nothing is forgotten in the fridge.': 'كل دفعة متابعة وليها تنبيه صلاحية، فمفيش حاجة هتتنسي في التلاجة.',
   'AI forecasting': 'توقعات بالذكاء الاصطناعي',
