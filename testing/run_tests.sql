@@ -174,6 +174,46 @@ declare
       'delivered / completed', txt, null, txt = 'delivered / completed');
   end;
 
+
+  ------------------------------------------------------------------ FR 1 / FR 6 stock after donation (defects D4, D5)
+  txt := null; n := null;
+  begin
+    insert into inventory (batch_number, quantity, unit, expiry_date, received_date, food_item_id, branch_id)
+    values ('TC-7', 8, 'kg', current_date + 3, current_date, f_milk, b_id) returning inventory_id into inv;
+    update inventory set quantity = quantity - 1 where inventory_id = inv;        -- 1 kg recorded as waste
+    insert into donation (pickup_deadline, branch_id) values (now() + interval '6 hours', b_id) returning donation_id into don;
+    insert into donation_item (quantity, unit, donation_id, inventory_id) values (7, 'kg', don, inv);
+    -- a second donation of the same batch must be refused (D5)
+    begin
+      insert into donation (pickup_deadline, branch_id) values (now() + interval '6 hours', b_id) returning donation_id into n2;
+      insert into donation_item (quantity, unit, donation_id, inventory_id) values (2, 'kg', n2, inv);
+      n := 1;
+    exception when others then n := 0;
+    end;
+    insert into donation_allocation (donation_id, charity_id, quantity, status) values (don, ch_id, 7, 'proposed') returning allocation_id into alloc;
+    update donation_allocation set status = 'accepted' where allocation_id = alloc;
+    select delivery_id into del from delivery where allocation_id = alloc;
+    insert into food_safety_check (temperature_c, packaging_condition, food_condition, compliance_status, checked_by, delivery_id)
+    values (4, 'good', 'fresh', 'passed', drv_uid, del);
+    update delivery set status = 'picked_up', driver_id = drv_uid where delivery_id = del;
+    update delivery set status = 'delivered' where delivery_id = del;
+    select quantity::text into txt from inventory where inventory_id = inv;
+    raise exception 'TEST_ROLLBACK';
+  exception when others then
+    if sqlerrm <> 'TEST_ROLLBACK' then txt := 'error: ' || sqlerrm; end if;
+    insert into tc values ('TC-FR6-05','FR 6','8 kg in stock, 1 kg wasted, 7 kg donated and delivered → stock left','0 kg', coalesce(txt,'?') || ' kg', null, txt::numeric = 0);
+    insert into tc values ('TC-FR6-06','FR 6','The same batch is promised again in a second donation','rejected',
+      case n when 0 then 'rejected' when 1 then 'accepted' else '?' end, null, n = 0);
+  end;
+
+  ------------------------------------------------------------------ FR 5 only charities that can answer (D6)
+  begin
+    select count(*) into n from match_charities((select max(donation_id) from donation)) m
+      join charity_profile cp on cp.charity_id = m.charity_id where cp.user_id is null;
+    insert into tc values ('TC-FR5-03','FR 5','Charities without an app account are not offered donations','0 in results',
+      n || ' without an account in results', null, n = 0);
+  end;
+
   ------------------------------------------------------------------ FR 7
   select count(*) into n from v_carbon_report;
   select count(*) into n2 from v_carbon_report where total_co2_emission_kg < 0 or total_co2_emission_kg is null;
@@ -260,6 +300,25 @@ declare
     insert into tc values ('TC-NFR2-04','NFR 2','A visitor who is not logged in reads the users table','0 rows', txt, null, txt in ('0 rows visible','no access'));
   end;
 
+
+  begin   -- D7: a charity whose account is still pending cannot accept an offer
+    insert into inventory (batch_number, quantity, unit, expiry_date, received_date, food_item_id, branch_id)
+    values ('TC-8', 5, 'kg', current_date + 3, current_date, f_milk, b_id) returning inventory_id into inv;
+    insert into donation (pickup_deadline, branch_id) values (now() + interval '6 hours', b_id) returning donation_id into don;
+    insert into donation_item (quantity, unit, donation_id, inventory_id) values (5, 'kg', don, inv);
+    insert into donation_allocation (donation_id, charity_id, quantity, status) values (don, ch_id, 5, 'proposed') returning allocation_id into alloc;
+    update charity_profile set verification_status = 'pending' where charity_id = ch_id;   -- trigger sets the account to pending
+    perform set_config('request.jwt.claims', json_build_object('sub', ch_uid, 'role', 'authenticated')::text, true);
+    execute 'set local role authenticated';
+    update donation_allocation set status = 'accepted' where allocation_id = alloc;
+    get diagnostics n = row_count;
+    select count(*) into n2 from donation_allocation where charity_id = ch_id;
+    raise exception 'TEST_ROLLBACK';
+  exception when others then
+    if sqlerrm <> 'TEST_ROLLBACK' then n := -1; end if;
+    insert into tc values ('TC-NFR2-06','NFR 2','A charity whose account is pending tries to accept an offer','blocked (0 rows)',
+      case when n = 0 then 'blocked (0 rows)' when n < 0 then 'blocked (error)' else n || ' rows changed' end, null, n <= 0);
+  end;
   begin
     select count(*) into n from pg_tables t where t.schemaname = 'public' and not t.rowsecurity;
     insert into tc values ('TC-NFR2-05','NFR 2','Row Level Security is switched on for every table','0 tables without RLS', n || ' tables without RLS', null, n = 0);
