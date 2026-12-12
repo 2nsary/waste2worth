@@ -161,6 +161,7 @@ const Map<String, String> _ar = {
   // ---------- charity ----------
   'Offers': 'العروض', 'No charity profile': 'مفيش ملف جمعية', 'Your account is not linked to a charity profile yet.': 'حسابك لسه مش مربوط بجمعية.',
   'Food offers': 'عروض الأكل', 'Accept a donation and a driver will deliver it to you.': 'اقبل التبرع وسواق هيوصلهولك.',
+  'Your charity is waiting for admin verification. You can see offers but cannot accept them yet.': 'الجمعية لسه مستنية الأدمن يوثّقها. تقدر تشوف العروض بس مش هتقدر تقبلها دلوقتي.',
   'Donations received': 'تبرعات وصلت', 'Food received': 'أكل وصل', 'Nothing received yet': 'لسه موصلش حاجة',
   'No new offers right now': 'مفيش عروض جديدة دلوقتي', 'Total {qty} kg · pickup by {date}': 'الإجمالي {qty} كيلو · الاستلام قبل {date}',
   'Match score {n}%': 'مناسبة {n}%', 'driver not assigned yet': 'لسه مفيش سواق', 'Decline': 'ارفض', 'Accept': 'اقبل',

@@ -181,8 +181,11 @@ class Repo {
       .eq('charity_id', charityId)
       .order('allocation_date', ascending: false);
 
-  static Future<void> respondAllocation(int allocationId, String status) =>
-      db.from('donation_allocation').update({'status': status}).eq('allocation_id', allocationId);
+  static Future<void> respondAllocation(int allocationId, String status) async {
+    final rows = await db.from('donation_allocation').update({'status': status}).eq('allocation_id', allocationId).select('allocation_id');
+    // Row Level Security silently skips the update when the charity is not verified / active yet
+    if ((rows as List).isEmpty) throw Exception('NOT_VERIFIED');
+  }
 
   static Future<void> updateCharity(int id, Json data) => db.from('charity_profile').update(data).eq('charity_id', id);
 

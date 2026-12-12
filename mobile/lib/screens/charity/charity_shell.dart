@@ -100,6 +100,14 @@ class _Offers extends StatelessWidget {
             if (!history) ...[
               Text(t('Food offers'), style: Theme.of(context).textTheme.headlineMedium),
               Text(t('Accept a donation and a driver will deliver it to you.'), style: TextStyle(color: W2W.onSurfaceVariant)),
+              if (charity['verification_status'] != 'verified') ...[
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: W2W.errorContainer, borderRadius: BorderRadius.circular(12)),
+                  child: Text(t('Your charity is waiting for admin verification. You can see offers but cannot accept them yet.')),
+                ),
+              ],
             ] else ...[
               Row(children: [
                 Expanded(child: StatCard(icon: Icons.inventory, value: '${all.where((a) => a['status'] == 'completed').length}', label: t('Donations received'))),
@@ -180,7 +188,9 @@ class _OfferCard extends StatelessWidget {
                       if (context.mounted) toast(context, t('Accepted – a driver will be assigned'));
                       onChanged();
                     } catch (e) {
-                      if (context.mounted) toast(context, errorText(e), error: true);
+                      if (context.mounted) {
+                        toast(context, '$e'.contains('NOT_VERIFIED') ? t('Your charity is waiting for admin verification. You can see offers but cannot accept them yet.') : errorText(e), error: true);
+                      }
                     }
                   },
                   child: Text(t('Accept')),
