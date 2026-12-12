@@ -16,9 +16,9 @@ with b as (
   from branch br join organization o using (org_id) where br.branch_id = p_branch
 ),
 days as (
-  select g::date as d, i,
+  select current_date + i as d, i,
          coalesce(nullif(p_weather[i + 1], ''), 'Sunny') as weather
-  from generate_series(0, 6) i, generate_series(current_date + i, current_date + i, interval '1 day') g
+  from generate_series(0, 6) i
 ),
 cats as (select category_id, name from food_category),
 promo as (
