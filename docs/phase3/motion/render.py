@@ -5,7 +5,7 @@ scenes = [int(x) for x in sys.argv[1].split(',')]
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
     pg = b.new_page(viewport={'width': 1080, 'height': 1920})
-    pg.add_init_script(f'window.DUR={json.dumps(DUR)}')
+    pg.add_init_script(f'window.DUR={json.dumps(DUR)};window.CUES={open("cues.json").read()}')
     pg.goto('file:///home/claude/motion/motion.html'); pg.wait_for_function('window.ready'); pg.wait_for_timeout(400)
     for i in scenes:
         n = round(DUR[i] * FPS); tmp = f'parts/s{i+1:02d}.tmp.mp4'
