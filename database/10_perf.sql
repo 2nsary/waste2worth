@@ -35,3 +35,49 @@ cross join lateral public.ml_waste_level(
   business, category, quantity, expected_sold, quantity - expected_sold, shelf_life, temp,
   round(item_daily_demand * selling_days, 1), promo, 'Sunny',
   extract(month from current_date)::int, (extract(isodow from current_date)::int - 1)) r;
+
+-- ---------------------------------------------------------------------
+-- Ask the Chef: halal flag and ingredient text are stored once per recipe
+-- instead of being recomputed on every search (TC-NFR1-03).
+-- ---------------------------------------------------------------------
+alter table recipe add column if not exists halal boolean;
+alter table recipe add column if not exists ing_text text;
+update recipe set halal = public.recipe_is_halal(name, ingredients),
+                  ing_text = lower(array_to_string(ingredients, ' | '));
+create index if not exists idx_recipe_halal on recipe (halal);
+
+create or replace function public.suggest_recipes(p_have text[], p_limit int default 8, p_max_minutes int default null,
+                                                  p_tag text default null, p_halal boolean default true)
+returns table (recipe_id bigint, name text, minutes int, n_ingredients smallint, rating_avg numeric, rating_count int,
+               matched text[], missing text[], match_pct numeric, score numeric)
+language sql stable security invoker as $$
+  with have as (
+    select distinct lower(trim(h)) as h from unnest(p_have) h where length(trim(h)) > 1
+  ),
+  hits as (
+    select r.recipe_id, ing, have.h
+    from recipe r
+    cross join lateral unnest(r.ingredients) ing
+    join have on position(have.h in r.ing_text) > 0          -- cheap pre-filter
+           and ing ~* ('\m' || have.h || '(s|es)?\M')
+    where (p_max_minutes is null or r.minutes <= p_max_minutes)
+      and (p_tag is null or p_tag = any(r.tags))
+      and (not p_halal or r.halal)
+  ),
+  agg as (
+    select recipe_id, array_agg(distinct ing) as matched, count(distinct ing) as n_match, count(distinct h) as n_cover
+    from hits group by recipe_id
+  )
+  select r.recipe_id, r.name, r.minutes, r.n_ingredients, r.rating_avg, r.rating_count,
+         a.matched,
+         array(select i from unnest(r.ingredients) i where not i = any(a.matched) and not public.is_pantry_staple(i)) as missing,
+         round(100.0 * a.n_match / greatest(1, (select count(*) from unnest(r.ingredients) i where not public.is_pantry_staple(i) or i = any(a.matched))), 0) as match_pct,
+         round((a.n_cover * 3.0
+               + 0.03 * (100.0 * a.n_match / greatest(1, r.n_ingredients))
+               - 1.0 * (select count(*) from unnest(r.ingredients) i where not i = any(a.matched) and not public.is_pantry_staple(i))
+               + 0.4 * coalesce(r.rating_avg, 0)
+               + 0.3 * ln(1 + coalesce(r.rating_count, 0)))::numeric, 2) as score
+  from agg a join recipe r using (recipe_id)
+  order by score desc, r.rating_count desc nulls last
+  limit greatest(1, least(p_limit, 20));
+$$;

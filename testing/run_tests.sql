@@ -57,7 +57,7 @@ declare
     t0 := clock_timestamp();
     perform refresh_forecasts(7);
     ms := extract(epoch from clock_timestamp() - t0) * 1000;
-    select count(*), count(*) filter (where model_version = 'dt-v1') into n, n2 from demand_forecast where created_at >= t0;
+    select count(*), count(*) filter (where model_version = 'dt-v1') into n, n2 from demand_forecast where created_at = now();
     raise exception 'TEST_ROLLBACK';
   exception when others then
     if sqlerrm <> 'TEST_ROLLBACK' then n := -1; end if;
