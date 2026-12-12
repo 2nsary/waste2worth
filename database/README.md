@@ -21,6 +21,7 @@ Run the scripts in order in the Supabase **SQL Editor**:
 | `14_forecast_week.sql` | `forecast_week()` – 7-day demand forecast using the weather forecast and approved discounts |
 | `15_admin_dashboard.sql` | `admin_dashboard()` – admin-only platform summary: KPIs, series, branches, donations, alerts, AI metrics, activity, system health |
 | `16_auth_email.sql` | Sign-up trigger also creates the phone number and the charity profile (needed with email confirmation on) |
+| `19_forecast_own_data.sql` | Forecasts only for the categories / items a branch stocked in the last 60 days; `ready` and `history_days` flags |
 | `18_onboarding.sql` | `setup_organization()` for a new food provider (organization + first branch), staff linked to their account by email |
 | `17_reset_for_testing.sql` | Backup of all tables into schema `backup_20261212`, then empty the system for team testing (keeps admin, food items, recipes, cities) |
 | `04_seed.sql` | Demo data: 5 organizations, 7 branches, 6 charities, ~1,400 inventory batches, ~500 waste records, donations, deliveries, forecasts |

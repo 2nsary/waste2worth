@@ -304,7 +304,11 @@ class _Forecast extends StatelessWidget {
       load: () => Repo.forecasts(branchId),
       builder: (context, rows, reload) {
         if (rows.isEmpty) {
-          return EmptyState(icon: Icons.query_stats, title: t('No forecast yet'), message: t('Forecasts for this branch will appear here.'));
+          return EmptyState(
+            icon: Icons.query_stats,
+            title: t('The forecast starts with your first stock'),
+            message: t('The AI forecasts only the kinds of food your branch works with. Add your stock and record waste, and the 7-day forecast will appear here.'),
+          );
         }
         final latestModel = rows.map((r) => r['model_version'] as String).reduce((a, b) => a.compareTo(b) >= 0 ? a : b);
         final data = rows.where((r) => r['model_version'] == latestModel).toList();

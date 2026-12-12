@@ -630,7 +630,17 @@ class _ForecastChartState extends State<_ForecastChart> {
   @override
   Widget build(BuildContext context) {
     final days = List<Json>.from(widget.forecast['days'] ?? []);
-    if (days.isEmpty) return Card(child: ListTile(title: Text(t('No forecast yet'))));
+    // a new branch: no stock recorded yet, so there is nothing of its own to forecast
+    if (days.isEmpty || widget.forecast['ready'] == false) {
+      return Card(
+        child: EmptyHint(
+          icon: Icons.insights_outlined,
+          title: t('The forecast starts with your first stock'),
+          message: t('The AI forecasts only the kinds of food your branch works with. Add your stock and record waste, and the 7-day forecast will appear here.'),
+        ),
+      );
+    }
+    final historyDays = n(widget.forecast['history_days']).toInt();
     final maxY = days.map((d) => math.max(n(d['total']), n(d['normal'])).toDouble()).reduce(math.max) * 1.25;
     final normal = n(days.first['normal']).toDouble();
     final sel = _touched == null ? null : days[_touched!];
@@ -704,6 +714,23 @@ class _ForecastChartState extends State<_ForecastChart> {
             )),
           ),
           const SizedBox(height: 8),
+          // be honest about how much of the branch's own data the estimate rests on
+          if (historyDays < 14)
+            Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(color: W2W.tertiaryContainer.withValues(alpha: .35), borderRadius: BorderRadius.circular(10)),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Icon(Icons.info_outline, size: 18, color: W2W.tertiary),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    tf('Early estimate: based on {n} days of your stock and the general pattern for your type of place. It gets more accurate as you use the app.', {'n': historyDays}),
+                    style: TextStyle(fontSize: 12, color: W2W.onSurface),
+                  ),
+                ),
+              ]),
+            ),
           if (sel != null)
             _explain(sel)
           else
