@@ -13,7 +13,7 @@ class BranchesScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(t('Organizations & branches'))),
       body: AsyncView<List<Json>>(
-        load: Repo.organizations,
+        load: () => Repo.organizations(all: Repo.isAdminCached),
         builder: (context, orgs, reload) => ListView(
           padding: const EdgeInsets.all(16),
           children: [
@@ -44,7 +44,7 @@ class BranchesScreen extends StatelessWidget {
   }
 
   Future<void> _showBranch(BuildContext context, int id) async {
-    final b = (await Repo.branches()).firstWhere((x) => x['branch_id'] == id);
+    final b = (await Repo.branches(all: Repo.isAdminCached)).firstWhere((x) => x['branch_id'] == id);
     if (!context.mounted) return;
     showModalBottomSheet(
       context: context,

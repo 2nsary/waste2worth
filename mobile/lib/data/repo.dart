@@ -26,9 +26,14 @@ class Repo {
   // ---------------- auth / profile ----------------
   static String? get uid => db.auth.currentUser?.id;
 
+  /// Set when the profile loads; screens that show "all organizations" only do so for the admin.
+  static bool isAdminCached = false;
+
   static Future<Json?> myProfile() async {
     if (uid == null) return null;
-    return db.from('app_user').select('*, role(name)').eq('user_id', uid!).maybeSingle();
+    final p = await db.from('app_user').select('*, role(name)').eq('user_id', uid!).maybeSingle();
+    isAdminCached = roleOf(p) == 'admin';
+    return p;
   }
 
   static String roleOf(Json? profile) => (profile?['role'] as Map?)?['name'] as String? ?? 'food_provider';
@@ -76,11 +81,34 @@ class Repo {
   static Future<void> signOut() => db.auth.signOut();
 
   // ---------------- organizations / branches ----------------
-  static Future<List<Json>> branches() =>
-      db.from('branch').select('*, organization(name, type)').order('branch_id');
+  /// Branches this account works in: the admin sees all, an owner sees its organizations' branches,
+  /// a staff member sees the branch it was added to.
+  static Future<List<Json>> branches({bool all = false}) async {
+    if (all) return db.from('branch').select('*, organization(name, type)').order('branch_id');
+    final owned = await db.from('branch').select('*, organization!inner(name, type, owner_id)').eq('organization.owner_id', uid!).order('branch_id');
+    final staffAt = await db.from('staff').select('branch_id').eq('user_id', uid!);
+    final ids = {for (final b in owned) b['branch_id']};
+    final extra = staffAt.map((s) => s['branch_id']).where((id) => !ids.contains(id)).toList();
+    final more = extra.isEmpty ? <Json>[] : await db.from('branch').select('*, organization(name, type)').inFilter('branch_id', extra);
+    return [...owned, ...more];
+  }
 
-  static Future<List<Json>> organizations() =>
-      db.from('organization').select('*, branch(branch_id, name, status)').order('org_id');
+  /// First-time setup of a food provider: organization + first branch (database function setup_organization).
+  static Future<int> setupOrganization({required String name, required String type, required String branch, required String city, String? street, String? phone}) async {
+    final id = await db.rpc('setup_organization', params: {
+      'p_org_name': name, 'p_type': type, 'p_branch_name': branch, 'p_city': city, 'p_street': street, 'p_phone': phone,
+    });
+    changed();
+    return (id as num).toInt();
+  }
+
+  static Future<List<String>> cities() async =>
+      [for (final r in await db.from('city_location').select('name').order('name')) '${r['name']}'];
+
+  static Future<List<Json>> organizations({bool all = false}) {
+    final q = db.from('organization').select('*, branch(branch_id, name, status)');
+    return (all ? q : q.eq('owner_id', uid!)).order('org_id');
+  }
 
   static Future<List<Json>> staff(int branchId) =>
       db.from('staff').select().eq('branch_id', branchId).order('staff_id');

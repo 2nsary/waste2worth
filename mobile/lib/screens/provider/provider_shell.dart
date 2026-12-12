@@ -11,6 +11,7 @@ import 'dashboard_tab.dart';
 import 'inventory_tab.dart';
 import 'donations_tab.dart';
 import 'reports_tab.dart';
+import 'organization_setup_screen.dart';
 
 /// Home for food providers, staff and admins: bottom navigation + branch selector.
 class ProviderShell extends StatefulWidget {
@@ -26,6 +27,8 @@ class _ProviderShellState extends State<ProviderShell> {
   List<Json> _branches = [];
   int? _branch;
   String? _error;
+  bool _loaded = false;
+  bool get _isAdmin => Repo.roleOf(widget.profile) == 'admin';
 
   @override
   void initState() {
@@ -35,11 +38,13 @@ class _ProviderShellState extends State<ProviderShell> {
 
   Future<void> _loadBranches() async {
     try {
-      final b = await Repo.branches();
+      final b = await Repo.branches(all: _isAdmin);
+      if (!mounted) return;
       setState(() {
         _branches = b;
         _branch = b.isNotEmpty ? b.first['branch_id'] as int : null;
         _error = null;
+        _loaded = true;
       });
     } catch (e) {
       setState(() => _error = errorText(e));
@@ -73,7 +78,26 @@ class _ProviderShellState extends State<ProviderShell> {
       return Scaffold(body: EmptyState(icon: Icons.cloud_off, title: t('Could not load branches'), message: _error,
           action: TextButton(onPressed: _loadBranches, child: Text(t('Try again')))));
     }
-    if (_branch == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (!_loaded) return const Scaffold(body: SkeletonList());
+    if (_branch == null) {
+      // a brand-new account: a staff member waits to be added by the manager, an owner sets up the organization
+      if (Repo.roleOf(widget.profile) == 'staff') {
+        return Scaffold(
+          body: SafeArea(
+            child: EmptyState(
+              icon: Icons.badge_outlined,
+              title: t('Waiting for your manager'),
+              message: tf('Ask your manager to add you in Staff management with the email {email}. Then press Refresh.', {'email': widget.profile['email']}),
+              action: Column(children: [
+                FilledButton.icon(onPressed: _loadBranches, icon: const Icon(Icons.refresh), label: Text(t('Refresh'))),
+                TextButton(onPressed: Repo.signOut, child: Text(t('Sign out'))),
+              ]),
+            ),
+          ),
+        );
+      }
+      return OrganizationSetupScreen(profile: widget.profile, onDone: _loadBranches);
+    }
     final branch = _branches.firstWhere((b) => b['branch_id'] == _branch);
     final tabs = [
       DashboardTab(key: ValueKey('d$_branch'), profile: widget.profile, branch: branch, onNavigate: goTo, onNeedsAction: showNeedsAction),

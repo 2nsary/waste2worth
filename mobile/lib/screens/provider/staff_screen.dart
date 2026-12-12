@@ -20,7 +20,7 @@ class _StaffScreenState extends State<StaffScreen> {
   @override
   void initState() {
     super.initState();
-    Repo.branches().then((b) => setState(() {
+    Repo.branches(all: Repo.isAdminCached).then((b) => setState(() {
           _branches = b;
           _branch = b.isEmpty ? null : b.first['branch_id'] as int;
         }));
@@ -58,7 +58,8 @@ class _StaffScreenState extends State<StaffScreen> {
                                 backgroundColor: W2W.surfaceLow,
                                 child: Text('${s['full_name']}'.substring(0, 1), style: TextStyle(color: W2W.primary))),
                             title: Text('${s['full_name']}', style: const TextStyle(fontWeight: FontWeight.w600)),
-                            subtitle: Text('${s['job_title']} · ${tf('since {date}', {'date': fmtDate(s['hire_date'])})}'),
+                            subtitle: Text('${s['job_title']} · ${tf('since {date}', {'date': fmtDate(s['hire_date'])})}'
+                                '${s['email'] == null ? '' : '\n${s['email']}${s['user_id'] != null ? ' ✓' : ''}'}'),
                             trailing: StatusChip.forStatus(s['employment_status']),
                             onTap: () => _edit(s),
                           ),
@@ -75,6 +76,7 @@ class _StaffScreenState extends State<StaffScreen> {
     final name = TextEditingController(text: s?['full_name']);
     final title = TextEditingController(text: s?['job_title']);
     final salary = TextEditingController(text: s?['salary']?.toString());
+    final email = TextEditingController(text: s?['email']);
     String status = s?['employment_status'] ?? 'active';
     final ok = await showDialog<bool>(
       context: context,
@@ -86,6 +88,13 @@ class _StaffScreenState extends State<StaffScreen> {
               TextField(controller: name, decoration: InputDecoration(labelText: t('Full name'))),
               const SizedBox(height: 10),
               TextField(controller: title, decoration: InputDecoration(labelText: t('Job title'))),
+              const SizedBox(height: 10),
+              TextField(
+                controller: email,
+                keyboardType: TextInputType.emailAddress,
+                textDirection: TextDirection.ltr,
+                decoration: InputDecoration(labelText: t('Email (optional)'), helperText: t('Links their staff account to this branch'), helperMaxLines: 2),
+              ),
               const SizedBox(height: 10),
               TextField(controller: salary, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('Salary (EGP)'))),
               const SizedBox(height: 10),
@@ -114,6 +123,7 @@ class _StaffScreenState extends State<StaffScreen> {
       'job_title': title.text.trim(),
       'salary': num.tryParse(salary.text),
       'employment_status': status,
+      'email': email.text.trim().isEmpty ? null : email.text.trim().toLowerCase(),
     };
     try {
       if (s == null) {
