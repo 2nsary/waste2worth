@@ -37,7 +37,7 @@ class _ChefScreenState extends State<ChefScreen> {
   @override
   void initState() {
     super.initState();
-    _msgs.add(_Msg.bot(t("Hi! I'm your Waste2Worth chef 👩‍🍳 Tell me what food you have and I'll suggest what you can cook with it, so nothing goes to waste.")));
+    _msgs.add(_Msg.bot(t("Hi! I'm your Waste2Worth chef Tell me what food you have and I'll suggest what you can cook with it, so nothing goes to waste.")));
     _msgs.add(_Msg.bot(t('Recipes with pork or alcohol are hidden, and you can filter by breakfast, main dish, desserts or vegetarian below.')));
   }
 
@@ -56,7 +56,7 @@ class _ChefScreenState extends State<ChefScreen> {
     _toBottom();
     if (items.isEmpty) {
       setState(() {
-        if (unknown.isEmpty) _msgs.add(_Msg.bot(t("I didn't recognise any ingredients 🤔 Try something like: eggs, tomatoes and cheese.")));
+        if (unknown.isEmpty) _msgs.add(_Msg.bot(t("I didn't recognise any ingredients Try something like: eggs, tomatoes and cheese.")));
         _busy = false;
       });
       _toBottom();
@@ -67,7 +67,7 @@ class _ChefScreenState extends State<ChefScreen> {
       final list = items.map(_label).join('، ');
       setState(() {
         _msgs.add(recipes.isEmpty
-            ? _Msg.bot(tf("I couldn't find a recipe with {items} 😅 Add one or two more ingredients.", {'items': list}))
+            ? _Msg.bot(tf("I couldn't find a recipe with {items} Add one or two more ingredients.", {'items': list}))
             : _Msg.bot(tf('Here is what you can cook with {items}:', {'items': list}), recipes: recipes, have: items));
       });
     } catch (e) {
@@ -83,11 +83,11 @@ class _ChefScreenState extends State<ChefScreen> {
       final names = await Repo.expiringItemNames();
       final keys = names.map(keywordForFoodItem).whereType<String>().toSet().toList();
       if (keys.isEmpty) {
-        setState(() => _msgs.add(_Msg.bot(t('Nothing is close to expiry 👏'))));
+        setState(() => _msgs.add(_Msg.bot(t('Nothing is close to expiry'))));
         return;
       }
       await _ask(tf('Use what is expiring soon: {items}', {'items': keys.map(_label).join('، ')}), have: keys);
-      setState(() => _msgs.add(_Msg.bot(t('⚠️ Check the food is still good (smell, look, storage) before cooking. Expired food is never suggested.'))));
+      setState(() => _msgs.add(_Msg.bot(t('Check the food is still good (smell, look, storage) before cooking. Expired food is never suggested.'))));
       _toBottom();
     } catch (e) {
       if (mounted) toast(context, errorText(e), error: true);
@@ -110,7 +110,7 @@ class _ChefScreenState extends State<ChefScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Row(children: [
-          const CircleAvatar(backgroundColor: W2W.surfaceLow, child: Text('👩‍🍳')),
+          const CircleAvatar(backgroundColor: W2W.surfaceLow, child: Icon(Icons.soup_kitchen_outlined, color: W2W.primary, size: 20)),
           const SizedBox(width: 10),
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(t('Ask the Chef')),
@@ -245,13 +245,13 @@ class _RecipeCard extends StatelessWidget {
               Text(_title(r['name']), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
               const SizedBox(height: 6),
               Wrap(spacing: 6, runSpacing: 6, children: [
-                StatusChip('⏱ ${r['minutes']} ${t('min')}', color: W2W.tertiary),
+                StatusChip('${r['minutes']} ${t('min')}', color: W2W.tertiary, icon: Icons.schedule_rounded),
                 StatusChip(tf('{n}% you have', {'n': r['match_pct']})),
-                if (r['rating_avg'] != null) StatusChip('★ ${n(r['rating_avg']).toStringAsFixed(1)}', color: W2W.warning),
+                if (r['rating_avg'] != null) StatusChip('${n(r['rating_avg']).toStringAsFixed(1)}', color: W2W.warning, icon: Icons.star_rounded),
               ]),
               const SizedBox(height: 6),
               Text(
-                missing.isEmpty ? t('You have everything you need ✅') : tf('You still need: {items}', {'items': missing.take(5).join(', ')}),
+                missing.isEmpty ? t('You have everything you need') : tf('You still need: {items}', {'items': missing.take(5).join(', ')}),
                 style: const TextStyle(fontSize: 13, color: W2W.onSurfaceVariant),
               ),
             ]),
@@ -291,8 +291,8 @@ class RecipeScreen extends StatelessWidget {
               Text(_title(r['name']), style: Theme.of(context).textTheme.headlineSmall),
               const SizedBox(height: 8),
               Wrap(spacing: 6, children: [
-                StatusChip('⏱ ${r['minutes']} ${t('min')}', color: W2W.tertiary),
-                if (r['rating_avg'] != null) StatusChip('★ ${n(r['rating_avg']).toStringAsFixed(1)} (${r['rating_count']})', color: W2W.warning),
+                StatusChip('${r['minutes']} ${t('min')}', color: W2W.tertiary, icon: Icons.schedule_rounded),
+                if (r['rating_avg'] != null) StatusChip('${n(r['rating_avg']).toStringAsFixed(1)} (${r['rating_count']})', color: W2W.warning, icon: Icons.star_rounded),
               ]),
               if ((r['description'] ?? '').toString().isNotEmpty) ...[
                 const SizedBox(height: 10),

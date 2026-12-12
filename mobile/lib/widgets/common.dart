@@ -188,8 +188,9 @@ class StatCard extends StatelessWidget {
 }
 
 class StatusChip extends StatelessWidget {
-  const StatusChip(this.text, {super.key, this.color = W2W.primary});
+  const StatusChip(this.text, {super.key, this.color = W2W.primary, this.icon});
   final String text;
+  final IconData? icon;
   final Color color;
 
   factory StatusChip.forStatus(String? status) {
@@ -207,7 +208,13 @@ class StatusChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(20)),
-      child: Text(text, style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 12)),
+      child: icon == null
+          ? Text(text, style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 12))
+          : Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(icon, size: 14, color: color),
+              const SizedBox(width: 4),
+              Text(text, style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 12)),
+            ]),
     );
   }
 }

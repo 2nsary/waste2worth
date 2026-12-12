@@ -565,7 +565,7 @@ class _AiActionCenter extends StatelessWidget {
     recs.sort((a, b) => b.priority.compareTo(a.priority));
 
     if (recs.isEmpty) {
-      return Card(child: ListTile(leading: const Icon(Icons.check_circle, color: W2W.primary), title: Text(t('Nothing needs your attention right now 👏'))));
+      return Card(child: ListTile(leading: const Icon(Icons.check_circle, color: W2W.primary), title: Text(t('Nothing needs your attention right now'))));
     }
     return Card(
       child: Column(children: [
@@ -841,7 +841,7 @@ class _CategoryDonutState extends State<_CategoryDonut> {
   @override
   Widget build(BuildContext context) {
     final rows = widget.rows;
-    if (rows.isEmpty) return Card(child: ListTile(title: Text(t('No waste in this period 👏'))));
+    if (rows.isEmpty) return Card(child: ListTile(title: Text(t('No waste in this period'))));
     final total = rows.fold<num>(0, (s, r) => s + n(r['kg']));
     final sel = _touched >= 0 && _touched < rows.length ? rows[_touched] : null;
     return Card(
@@ -928,7 +928,7 @@ class _ExpiryTimeline extends StatelessWidget {
     if (items.isEmpty) {
       return Card(
         child: Column(children: [
-          ListTile(leading: const Icon(Icons.check_circle, color: W2W.primary), title: Text(t('Nothing expires in the next 7 days 👏'))),
+          ListTile(leading: const Icon(Icons.check_circle, color: W2W.primary), title: Text(t('Nothing expires in the next 7 days'))),
           ?expiredRow,
         ]),
       );
