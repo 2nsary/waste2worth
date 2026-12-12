@@ -30,7 +30,8 @@ Legend: `[x]` done · `[ ]` not done yet. Every finished item gets ticked and co
 - [x] Feature importance / explanations (NFR 6)
 - [x] Export metrics, confusion matrices and charts for the Results chapter
 - [x] **Real-data validation** on Genpact Food Demand (456k records): XGBoost planning error 19.2%, **32.6% less over-preparation** than 'same as last week'
-- [ ] Expose predictions to the app (save to `demand_forecast` table or small API)
+- [x] Models running live in the app: exported to SQL functions (verified 100% identical), live waste risk per batch, nightly forecasts (pg_cron), AI-aware discounts
+- [x] Report notes: item vs planning error, weekly vs daily limitation (`docs/phase3/results_real_data.md`)
 
 ## 3. Mobile Development (`mobile/`)  — Sat
 - [x] Flutter project, theme from `design/stitch/verdant_harvest/DESIGN.md`
@@ -45,6 +46,8 @@ Legend: `[x]` done · `[ ]` not done yet. Every finished item gets ticked and co
 - [x] Arabic language + RTL (switch on login & profile screens)
 - [x] **Ask the Chef chatbot** – user types the food they have (Egyptian Arabic or English) → recipe suggestions from 12,000 food.com recipes, "use what is expiring" from inventory, missing ingredients, full recipe steps
 - [x] Food providers include homes (بيوت); Arabic switched to Egyptian dialect
+- [x] Chatbot: pork/alcohol recipes hidden, filters (breakfast / main dish / desserts / vegetarian), molokhia & other Egyptian dishes reported honestly instead of wrong translation
+- [x] Safety: expired food (or food expiring before pickup) blocked from donations by a database rule; chatbot never suggests expired food
 - [ ] Live test with real accounts for each role (provider, charity, driver)
 
 ## 4. Admin Website – External Dashboard (`admin-web/`)  — Sat night

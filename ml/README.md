@@ -36,6 +36,13 @@ Notebook: **[`waste2worth_genpact_real_data.ipynb`](waste2worth_genpact_real_dat
 
 Charts: `results/genpact/`. Data: `data/genpact/` (train.csv, meal_info.csv, fulfilment_center_info.csv).
 
+## Models running live in the app
+`export_models_to_sql.py` turns the trained models into SQL functions (`database/07_ml_models.sql`), checked to give **exactly the same predictions as scikit-learn** on the whole test sets:
+- waste-level classifier → Logistic Regression, 86.9% accuracy
+- daily-demand forecaster → Decision Tree, 13.1% MAPE
+
+`database/08_ml_integration.sql` uses them for the live waste risk per batch (`v_inventory_ai`), nightly forecasts (`refresh_forecasts`) and AI-aware discounts. Full explanation: `docs/phase3/results_real_data.md`.
+
 ## Leakage control
 `Waste_Quantity`, `Waste_Reason` and `Donation_Made` describe the outcome, so they are never inputs. The forecaster only uses information known before the day starts (no `Units_Sold`).
 
