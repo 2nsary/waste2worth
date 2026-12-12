@@ -15,14 +15,14 @@ class AuthHeader extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: EdgeInsets.fromLTRB(20, MediaQuery.of(context).padding.top + 8, 20, 28),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(colors: [W2W.primary, Color(0xFF1F8A76)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(colors: W2W.brandGradient, begin: Alignment.topLeft, end: Alignment.bottomRight),
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           if (showBack)
-            IconButton(onPressed: () => Navigator.maybePop(context), icon: const BackButtonIcon(), color: Colors.white)
+            IconButton(tooltip: MaterialLocalizations.of(context).backButtonTooltip, onPressed: () => Navigator.maybePop(context), icon: const BackButtonIcon(), color: Colors.white)
           else
             Container(
               padding: const EdgeInsets.all(6),
@@ -62,7 +62,7 @@ class ValueStrip extends StatelessWidget {
           child: Column(children: [
             CircleAvatar(radius: 20, backgroundColor: W2W.surfaceLow, child: Icon(i.$1, size: 20, color: W2W.primary)),
             const SizedBox(height: 6),
-            Text(i.$2, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: W2W.onSurfaceVariant, fontWeight: FontWeight.w600)),
+            Text(i.$2, textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: W2W.onSurfaceVariant, fontWeight: FontWeight.w600)),
           ]),
         ),
     ]);

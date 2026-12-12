@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
 import '../../l10n.dart';
 import '../../data/repo.dart';
 import '../../theme.dart';
@@ -38,7 +39,10 @@ class _DriverShellState extends State<DriverShell> {
       body: IndexedStack(index: _tab, children: pages),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
+        onDestinationSelected: (i) {
+          HapticFeedback.selectionClick();
+          setState(() => _tab = i);
+        },
         destinations: [
           NavigationDestination(icon: Icon(Icons.work_outline), selectedIcon: Icon(Icons.work, color: W2W.primary), label: t('Available')),
           NavigationDestination(icon: Icon(Icons.local_shipping_outlined), selectedIcon: Icon(Icons.local_shipping, color: W2W.primary), label: t('My deliveries')),
@@ -73,7 +77,7 @@ class _DeliveryList extends StatelessWidget {
           children: [
             Text(open ? t('Available jobs') : t('My deliveries'), style: Theme.of(context).textTheme.headlineMedium),
             Text(open ? tf('{n} jobs waiting for a driver', {'n': rows.length}) : tf('{n} in progress · {d} delivered', {'n': active, 'd': rows.length - active}),
-                style: const TextStyle(color: W2W.onSurfaceVariant)),
+                style: TextStyle(color: W2W.onSurfaceVariant)),
             const SizedBox(height: 12),
             for (final d in rows)
               _DeliveryCard(
@@ -135,7 +139,7 @@ class _DeliveryCard extends StatelessWidget {
     final (dl, dlColor) = _deadline(_donation(d)['pickup_deadline']);
     final idx = stages.indexOf('${d['status']}');
     final finished = d['status'] == 'delivered';
-    return Card(
+    return PressScale(child: Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
@@ -144,7 +148,7 @@ class _DeliveryCard extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              const Icon(Icons.qr_code_2, size: 18, color: W2W.onSurfaceVariant),
+              Icon(Icons.qr_code_2, size: 18, color: W2W.onSurfaceVariant),
               const SizedBox(width: 4),
               Text('${d['tracking_number']}', style: const TextStyle(fontWeight: FontWeight.w700)),
               const Spacer(),
@@ -171,7 +175,7 @@ class _DeliveryCard extends StatelessWidget {
           ]),
         ),
       ),
-    );
+    ));
   }
 
   Widget _stop(IconData icon, Color color, String label, String name, String address) => Row(children: [
@@ -179,9 +183,9 @@ class _DeliveryCard extends StatelessWidget {
         const SizedBox(width: 10),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(label, style: const TextStyle(fontSize: 11, color: W2W.onSurfaceVariant)),
+            Text(label, style: TextStyle(fontSize: 11, color: W2W.onSurfaceVariant)),
             Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
-            Text(address, style: const TextStyle(fontSize: 12, color: W2W.onSurfaceVariant)),
+            Text(address, style: TextStyle(fontSize: 12, color: W2W.onSurfaceVariant)),
           ]),
         ),
       ]);
@@ -222,7 +226,7 @@ class _DeliveryDetailsScreenState extends State<DeliveryDetailsScreen> {
       await f();
       if (mounted) toast(context, ok);
     } catch (e) {
-      if (mounted) toast(context, errorText(e), error: true);
+      if (mounted) toast(context, errorText(e), error: true, onRetry: () => _run(f, ok));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -272,7 +276,7 @@ class _DeliveryDetailsScreenState extends State<DeliveryDetailsScreen> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [W2W.primary, Color(0xFF1F8A76)]),
+              gradient: LinearGradient(colors: W2W.brandGradient),
               borderRadius: BorderRadius.circular(18),
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -379,7 +383,7 @@ class _DeliveryDetailsScreenState extends State<DeliveryDetailsScreen> {
     }
     if (main == null) return null;
     return Container(
-      color: Colors.white,
+      color: W2W.card,
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
       child: SafeArea(top: false, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [main, ?second])),
     );
@@ -399,7 +403,7 @@ class _DeliveryDetailsScreenState extends State<DeliveryDetailsScreen> {
         leading: CircleAvatar(backgroundColor: color.withValues(alpha: .12), child: Icon(icon, color: color)),
         title: Text('${p['name'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w700)),
         subtitle: Text('$label · ${p['street'] ?? ''}, ${p['city'] ?? ''}'),
-        trailing: IconButton(tooltip: t('Open map'), icon: const Icon(Icons.map_outlined, color: W2W.primary), onPressed: () => _openMap(p)),
+        trailing: IconButton(tooltip: t('Open map'), icon: Icon(Icons.map_outlined, color: W2W.primary), onPressed: () => _openMap(p)),
       );
 
   Future<void> _safetyCheck() async {

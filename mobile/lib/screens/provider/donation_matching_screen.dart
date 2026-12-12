@@ -48,9 +48,9 @@ class DonationMatchingScreen extends StatelessWidget {
               ),
             ),
             SectionTitle(tf('Top recommended ({n})', {'n': matches.length})),
-            Text(t('Score out of 100 = food need (40) + distance (35) + capacity (25).'), style: const TextStyle(fontSize: 12, color: W2W.onSurfaceVariant)),
+            Text(t('Score out of 100 = food need (40) + distance (35) + capacity (25).'), style: TextStyle(fontSize: 12, color: W2W.onSurfaceVariant)),
             const SizedBox(height: 10),
-            if (matches.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Text(t('No verified charities with a location yet.'), textAlign: TextAlign.center)),
+            if (matches.isEmpty) EmptyHint(icon: Icons.travel_explore, title: t('No verified charities with a location yet.'), message: t('Charities appear here after the admin verifies them.')),
             for (final (i, m) in matches.indexed) _MatchCard(m: m, rank: i + 1, donation: donation, qty: _qty, cats: cats),
           ],
         ),
@@ -59,7 +59,7 @@ class DonationMatchingScreen extends StatelessWidget {
   }
 
   Widget _info(String label, String value) => Column(children: [
-        Text(label, style: const TextStyle(fontSize: 12, color: W2W.onSurfaceVariant)),
+        Text(label, style: TextStyle(fontSize: 12, color: W2W.onSurfaceVariant)),
         Text(value, style: const TextStyle(fontWeight: FontWeight.w700)),
       ]);
 }
@@ -97,7 +97,7 @@ class _MatchCard extends StatelessWidget {
       child: Card(
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: best ? W2W.primary : const Color(0xFFDCEFE7), width: best ? 2 : 1),
+          side: BorderSide(color: best ? W2W.primary : W2W.line, width: best ? 2 : 1),
         ),
         child: Padding(
           padding: const EdgeInsets.all(14),
@@ -110,13 +110,13 @@ class _MatchCard extends StatelessWidget {
             Row(children: [
               CircleAvatar(
                 backgroundColor: best ? W2W.primary : W2W.surfaceLow,
-                child: Text('$rank', style: TextStyle(color: best ? Colors.white : W2W.primary, fontWeight: FontWeight.w700)),
+                child: Text('$rank', style: TextStyle(color: best ? W2W.onPrimary : W2W.primary, fontWeight: FontWeight.w700)),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('${m['charity']}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-                  Text('${p['city'] ?? ''} · ${tf('{km} km away', {'km': fmt(km)})}', style: const TextStyle(color: W2W.onSurfaceVariant, fontSize: 13)),
+                  Text('${p['city'] ?? ''} · ${tf('{km} km away', {'km': fmt(km)})}', style: TextStyle(color: W2W.onSurfaceVariant, fontSize: 13)),
                 ]),
               ),
               _ScoreRing(score: score),
@@ -175,7 +175,7 @@ class _MatchCard extends StatelessWidget {
   Widget _part(String label, double pts, int max) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 3),
         child: Row(children: [
-          SizedBox(width: 78, child: Text(label, style: const TextStyle(fontSize: 12, color: W2W.onSurfaceVariant))),
+          SizedBox(width: 78, child: Text(label, style: TextStyle(fontSize: 12, color: W2W.onSurfaceVariant))),
           Expanded(
             child: ClipRRect(
               borderRadius: BorderRadius.circular(4),
@@ -205,7 +205,7 @@ class _ScoreRing extends StatelessWidget {
         ),
         Column(mainAxisSize: MainAxisSize.min, children: [
           Text('${score.round()}', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: c)),
-          Text(t('match'), style: const TextStyle(fontSize: 9, color: W2W.onSurfaceVariant)),
+          Text(t('match'), style: TextStyle(fontSize: 10.5, color: W2W.onSurfaceVariant)),
         ]),
       ]),
     );

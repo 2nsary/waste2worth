@@ -9,6 +9,7 @@ import 'config.dart';
 import 'data/repo.dart';
 import 'theme.dart';
 import 'settings.dart';
+import 'widgets/app_frame.dart';
 import 'screens/auth/splash_screen.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/provider/provider_shell.dart';
@@ -23,34 +24,65 @@ Future<void> main() async {
   runApp(const Waste2WorthApp());
 }
 
-class Waste2WorthApp extends StatelessWidget {
+class Waste2WorthApp extends StatefulWidget {
   const Waste2WorthApp({super.key});
 
   @override
+  State<Waste2WorthApp> createState() => _Waste2WorthAppState();
+}
+
+class _Waste2WorthAppState extends State<Waste2WorthApp> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// The phone switched between light and dark: follow it when the user chose "system".
+  @override
+  void didChangePlatformBrightness() {
+    if (appThemeMode.value == ThemeMode.system) {
+      setState(() {});
+      rebuildAll();
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<String>(
-      valueListenable: appLang,
-      builder: (context, lang, _) => MaterialApp(
-        title: 'Waste2Worth',
-        debugShowCheckedModeBanner: false,
-        theme: buildTheme(arabic: lang == 'ar'),
-        locale: Locale(lang),
-        supportedLocales: const [Locale('en'), Locale('ar')],
-        localizationsDelegates: const [
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
-        // text size chosen in Profile → Appearance
-        builder: (context, child) => ValueListenableBuilder<double>(
-          valueListenable: appTextScale,
-          builder: (context, scale, _) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
-            child: child!,
+    return ListenableBuilder(
+      listenable: Listenable.merge([appLang, appThemeMode]),
+      builder: (context, _) {
+        final dark = effectiveDark;
+        return MaterialApp(
+          title: 'Waste2Worth',
+          debugShowCheckedModeBanner: false,
+          // only one theme is built (the colors are global tokens), so it always matches W2W.dark
+          theme: buildTheme(arabic: appLang.value == 'ar', dark: dark),
+          themeMode: ThemeMode.light,
+          locale: Locale(appLang.value),
+          supportedLocales: const [Locale('en'), Locale('ar')],
+          localizationsDelegates: const [
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          // text size chosen in Profile → Appearance, offline banner on top of every screen
+          builder: (context, child) => ValueListenableBuilder<double>(
+            valueListenable: appTextScale,
+            builder: (context, scale, _) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
+              child: AppFrame(child: child!),
+            ),
           ),
-        ),
-        home: const AuthGate(),
-      ),
+          home: const AuthGate(),
+        );
+      },
     );
   }
 }

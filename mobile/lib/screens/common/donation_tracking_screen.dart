@@ -59,13 +59,13 @@ class _DonationTrackingScreenState extends State<DonationTrackingScreen> {
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(color: W2W.surfaceLow, borderRadius: BorderRadius.circular(12)),
-                        child: const Icon(Icons.volunteer_activism, color: W2W.primary),
+                        child: Icon(Icons.volunteer_activism, color: W2W.primary),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text('#DON-${d['donation_id']}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
-                          Text('${branch['name'] ?? ''}', style: const TextStyle(color: W2W.onSurfaceVariant, fontSize: 13)),
+                          Text('${branch['name'] ?? ''}', style: TextStyle(color: W2W.onSurfaceVariant, fontSize: 13)),
                         ]),
                       ),
                       StatusChip.forStatus(d['status']),
@@ -99,7 +99,7 @@ class _DonationTrackingScreenState extends State<DonationTrackingScreen> {
                         ]),
                       ),
                     const SizedBox(height: 6),
-                    Text(tf('Total: {qty}', {'qty': itemsTotal(items)}), style: const TextStyle(color: W2W.onSurfaceVariant, fontSize: 13)),
+                    Text(tf('Total: {qty}', {'qty': itemsTotal(items)}), style: TextStyle(color: W2W.onSurfaceVariant, fontSize: 13)),
                   ]),
                 ),
               ),

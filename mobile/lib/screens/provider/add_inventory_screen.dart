@@ -123,7 +123,7 @@ class _AddInventoryScreenState extends State<AddInventoryScreen> {
         Navigator.pop(context, true);
       }
     } catch (e) {
-      if (mounted) toast(context, errorText(e), error: true);
+      if (mounted) toast(context, errorText(e), error: true, onRetry: () => _save(another: another));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -156,7 +156,7 @@ class _AddInventoryScreenState extends State<AddInventoryScreen> {
           child: ListView(
             padding: const EdgeInsets.all(20),
             children: [
-              Text(widget.branch['name'], style: const TextStyle(color: W2W.onSurfaceVariant)),
+              Text(widget.branch['name'], style: TextStyle(color: W2W.onSurfaceVariant)),
               const SizedBox(height: 16),
               // 1. item – type to search
               _step('1', t('What did you receive?')),
@@ -177,7 +177,7 @@ class _AddInventoryScreenState extends State<AddInventoryScreen> {
                     decoration: InputDecoration(
                       hintText: t('Start typing, e.g. Tomatoes'),
                       prefixIcon: const Icon(Icons.search),
-                      suffixIcon: _item == null ? null : const Icon(Icons.check_circle, color: W2W.primary),
+                      suffixIcon: _item == null ? null : Icon(Icons.check_circle, color: W2W.primary),
                       errorText: _tried && _item == null ? t('Choose an item from the list') : null,
                       helperText: _item == null ? null : '${t(_category(_item!))} · ${unitLabel(_item!['unit'])}',
                     ),
@@ -238,7 +238,7 @@ class _AddInventoryScreenState extends State<AddInventoryScreen> {
                   child: Row(children: [
                     Expanded(child: Text(fmtDate(_expiry.toIso8601String()), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
                     Text(daysLeft <= 0 ? t('Expires today') : tf('{n} days left', {'n': daysLeft}),
-                        style: const TextStyle(color: W2W.onSurfaceVariant)),
+                        style: TextStyle(color: W2W.onSurfaceVariant)),
                   ]),
                 ),
               ),
@@ -269,7 +269,7 @@ class _AddInventoryScreenState extends State<AddInventoryScreen> {
                 child: ExpansionTile(
                   title: Text(t('More details (optional)'), style: const TextStyle(fontWeight: FontWeight.w600)),
                   subtitle: Text('${t('Batch number')}: ${_batch.text} · ${t('Received')}: ${fmtDate(_received.toIso8601String(), year: false)}',
-                      style: const TextStyle(fontSize: 12, color: W2W.onSurfaceVariant)),
+                      style: TextStyle(fontSize: 12, color: W2W.onSurfaceVariant)),
                   childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                   children: [
                     TextFormField(
@@ -310,14 +310,14 @@ class _AddInventoryScreenState extends State<AddInventoryScreen> {
                       child: Text(tf('{q} of {item} · expires {date}', {'q': qtyText(qtyValue, _item!['unit']), 'item': _item!['name'], 'date': fmtDate(_expiry.toIso8601String(), year: false)}),
                           style: const TextStyle(fontWeight: FontWeight.w600)),
                     ),
-                    const Icon(Icons.check_circle, color: W2W.primary),
+                    Icon(Icons.check_circle, color: W2W.primary),
                   ]),
                 ),
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: _busy ? null : () => _save(),
                 child: _busy
-                    ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
+                    ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: W2W.onPrimary))
                     : Text(t('Save batch')),
               ),
               const SizedBox(height: 10),
@@ -331,7 +331,7 @@ class _AddInventoryScreenState extends State<AddInventoryScreen> {
   Widget _step(String n, String title) => Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Row(children: [
-          CircleAvatar(radius: 12, backgroundColor: W2W.primary, foregroundColor: Colors.white, child: Text(n, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700))),
+          CircleAvatar(radius: 12, backgroundColor: W2W.primary, foregroundColor: W2W.onPrimary, child: Text(n, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700))),
           const SizedBox(width: 8),
           Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
         ]),

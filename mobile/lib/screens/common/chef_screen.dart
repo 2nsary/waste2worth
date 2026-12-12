@@ -117,11 +117,11 @@ class _ChefScreenState extends State<ChefScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Row(children: [
-          const CircleAvatar(backgroundColor: W2W.surfaceLow, child: Icon(Icons.soup_kitchen_outlined, color: W2W.primary, size: 20)),
+          CircleAvatar(backgroundColor: W2W.surfaceLow, child: Icon(Icons.soup_kitchen_outlined, color: W2W.primary, size: 20)),
           const SizedBox(width: 10),
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(t('Ask the Chef')),
-            Text(t('Recipes from what you have'), style: const TextStyle(fontSize: 12, color: W2W.onSurfaceVariant)),
+            Text(t('Recipes from what you have'), style: TextStyle(fontSize: 12, color: W2W.onSurfaceVariant)),
           ]),
         ]),
       ),
@@ -190,13 +190,13 @@ class _ChefScreenState extends State<ChefScreen> {
             child: Container(
               padding: const EdgeInsetsDirectional.only(start: 16, end: 6),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: W2W.card,
                 borderRadius: BorderRadius.circular(28),
-                border: Border.all(color: const Color(0xFFDCEFE7)),
+                border: Border.all(color: W2W.line),
                 boxShadow: [BoxShadow(color: W2W.primary.withValues(alpha: .06), blurRadius: 12, offset: const Offset(0, 4))],
               ),
               child: Row(children: [
-                const Icon(Icons.restaurant_menu, color: W2W.onSurfaceVariant, size: 20),
+                Icon(Icons.restaurant_menu, color: W2W.onSurfaceVariant, size: 20),
                 const SizedBox(width: 8),
                 Expanded(
                   child: TextField(
@@ -213,7 +213,7 @@ class _ChefScreenState extends State<ChefScreen> {
                     ),
                   ),
                 ),
-                IconButton.filled(onPressed: _busy ? null : _send, icon: const Icon(Icons.arrow_upward_rounded)),
+                IconButton.filled(tooltip: t('Send'), onPressed: _busy ? null : _send, icon: const Icon(Icons.arrow_upward_rounded)),
               ]),
             ),
           ),
@@ -237,8 +237,8 @@ class _Bubble extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * .75),
       decoration: BoxDecoration(
-        color: fromUser ? W2W.primary : Colors.white,
-        border: fromUser ? null : Border.all(color: const Color(0xFFDCEFE7)),
+        color: fromUser ? W2W.primary : W2W.card,
+        border: fromUser ? null : Border.all(color: W2W.line),
         borderRadius: BorderRadiusDirectional.only(
           topStart: fromUser ? r : (showAvatar ? small : r),
           topEnd: fromUser ? (showAvatar ? small : r) : r,
@@ -246,14 +246,14 @@ class _Bubble extends StatelessWidget {
           bottomEnd: r,
         ),
       ),
-      child: Text(text, style: TextStyle(color: fromUser ? Colors.white : W2W.onSurface, fontSize: 15, height: 1.4)),
+      child: Text(text, style: TextStyle(color: fromUser ? W2W.onPrimary : W2W.onSurface, fontSize: 15, height: 1.4)),
     );
     if (fromUser) return bubble;
     return Row(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
       SizedBox(
         width: 32,
         child: showAvatar
-            ? const CircleAvatar(radius: 14, backgroundColor: W2W.surfaceLow, child: Icon(Icons.soup_kitchen_outlined, size: 16, color: W2W.primary))
+            ? CircleAvatar(radius: 14, backgroundColor: W2W.surfaceLow, child: Icon(Icons.soup_kitchen_outlined, size: 16, color: W2W.primary))
             : null,
       ),
       const SizedBox(width: 6),
@@ -285,7 +285,7 @@ class _TypingState extends State<_Typing> with SingleTickerProviderStateMixin {
           padding: const EdgeInsetsDirectional.only(start: 38, top: 4, bottom: 4),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFDCEFE7)), borderRadius: BorderRadius.circular(18)),
+            decoration: BoxDecoration(color: W2W.card, border: Border.all(color: W2W.line), borderRadius: BorderRadius.circular(18)),
             child: AnimatedBuilder(
               animation: _c,
               builder: (_, _) => Row(mainAxisSize: MainAxisSize.min, children: [
@@ -300,7 +300,7 @@ class _TypingState extends State<_Typing> with SingleTickerProviderStateMixin {
                     ),
                   ),
                 const SizedBox(width: 8),
-                Text(t('The chef is thinking…'), style: const TextStyle(color: W2W.onSurfaceVariant, fontSize: 13)),
+                Text(t('The chef is thinking…'), style: TextStyle(color: W2W.onSurfaceVariant, fontSize: 13)),
               ]),
             ),
           ),
@@ -348,11 +348,11 @@ class _RecipeCard extends StatelessWidget {
                 Text(_title(r['name']), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, height: 1.25)),
                 const SizedBox(height: 8),
                 Row(children: [
-                  const Icon(Icons.schedule_rounded, size: 14, color: W2W.tertiary),
-                  Text(' ${r['minutes']} ${t('min')}', style: const TextStyle(fontSize: 12, color: W2W.tertiary, fontWeight: FontWeight.w600)),
+                  Icon(Icons.schedule_rounded, size: 14, color: W2W.tertiary),
+                  Text(' ${r['minutes']} ${t('min')}', style: TextStyle(fontSize: 12, color: W2W.tertiary, fontWeight: FontWeight.w600)),
                   const SizedBox(width: 10),
                   if (r['rating_avg'] != null) ...[
-                    const Icon(Icons.star_rounded, size: 15, color: W2W.warning),
+                    Icon(Icons.star_rounded, size: 15, color: W2W.warning),
                     Text(' ${n(r['rating_avg']).toStringAsFixed(1)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                   ],
                 ]),
@@ -374,8 +374,8 @@ class _RecipeCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
               child: Row(children: [
-                Text(t('View recipe'), style: const TextStyle(color: W2W.primary, fontWeight: FontWeight.w700, fontSize: 13)),
-                const Icon(Icons.chevron_right, size: 18, color: W2W.primary),
+                Text(t('View recipe'), style: TextStyle(color: W2W.primary, fontWeight: FontWeight.w700, fontSize: 13)),
+                Icon(Icons.chevron_right, size: 18, color: W2W.primary),
               ]),
             ),
           ]),
@@ -419,7 +419,7 @@ class RecipeScreen extends StatelessWidget {
               ]),
               if ((r['description'] ?? '').toString().isNotEmpty) ...[
                 const SizedBox(height: 10),
-                Text('${r['description']}', style: const TextStyle(color: W2W.onSurfaceVariant)),
+                Text('${r['description']}', style: TextStyle(color: W2W.onSurfaceVariant)),
               ],
               SectionTitle(t('Ingredients')),
               Card(
@@ -437,13 +437,13 @@ class RecipeScreen extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    CircleAvatar(radius: 13, backgroundColor: W2W.primary, child: Text('${k + 1}', style: const TextStyle(color: Colors.white, fontSize: 12))),
+                    CircleAvatar(radius: 13, backgroundColor: W2W.primary, child: Text('${k + 1}', style: TextStyle(color: W2W.onPrimary, fontSize: 12))),
                     const SizedBox(width: 10),
                     Expanded(child: Text(s.isEmpty ? s : s[0].toUpperCase() + s.substring(1))),
                   ]),
                 ),
               const SizedBox(height: 8),
-              Text(t('Recipe source: food.com (via Hugging Face retrieval-cook-50k)'), style: const TextStyle(fontSize: 11, color: W2W.onSurfaceVariant)),
+              Text(t('Recipe source: food.com (via Hugging Face retrieval-cook-50k)'), style: TextStyle(fontSize: 11, color: W2W.onSurfaceVariant)),
             ],
           );
         },

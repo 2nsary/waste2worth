@@ -42,14 +42,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
         Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(colors: [W2W.primary, Color(0xFF1F8A76)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+            gradient: LinearGradient(colors: W2W.brandGradient, begin: Alignment.topLeft, end: Alignment.bottomRight),
             borderRadius: BorderRadius.circular(20),
           ),
           child: Row(children: [
             CircleAvatar(
               radius: 32,
               backgroundColor: Colors.white,
-              child: Text(_initials(name), style: const TextStyle(color: W2W.primary, fontSize: 22, fontWeight: FontWeight.w800)),
+              child: Text(_initials(name), style: TextStyle(color: W2W.primary, fontSize: 22, fontWeight: FontWeight.w800)),
             ),
             const SizedBox(width: 16),
             Expanded(
@@ -74,7 +74,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _section(t('Preferences')),
         _group([
           ListTile(
-            leading: const Icon(Icons.translate, color: W2W.primary),
+            leading: Icon(Icons.translate, color: W2W.primary),
             title: Text(t('Language')),
             trailing: SegmentedButton<String>(
               showSelectedIcon: false,
@@ -87,7 +87,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ValueListenableBuilder<double>(
             valueListenable: appTextScale,
             builder: (context, scale, _) => ListTile(
-              leading: const Icon(Icons.format_size, color: W2W.primary),
+              leading: Icon(Icons.format_size, color: W2W.primary),
               title: Text(t('Text size')),
               subtitle: Text(t('Appearance'), style: const TextStyle(fontSize: 12)),
               trailing: SegmentedButton<double>(
@@ -100,6 +100,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ],
                 selected: {scale},
                 onSelectionChanged: (v) => setTextScale(v.first),
+              ),
+            ),
+          ),
+          ValueListenableBuilder<ThemeMode>(
+            valueListenable: appThemeMode,
+            builder: (context, mode, _) => ListTile(
+              leading: Icon(mode == ThemeMode.dark ? Icons.dark_mode_outlined : (mode == ThemeMode.light ? Icons.light_mode_outlined : Icons.brightness_auto_outlined), color: W2W.primary),
+              title: Text(t('Theme')),
+              subtitle: Text(switch (mode) { ThemeMode.dark => t('Dark'), ThemeMode.light => t('Light'), _ => t('Same as the phone') }, style: const TextStyle(fontSize: 12)),
+              trailing: SegmentedButton<ThemeMode>(
+                showSelectedIcon: false,
+                style: const ButtonStyle(visualDensity: VisualDensity.compact),
+                segments: [
+                  ButtonSegment(value: ThemeMode.light, icon: const Icon(Icons.light_mode_outlined, size: 18), tooltip: t('Light')),
+                  ButtonSegment(value: ThemeMode.system, icon: const Icon(Icons.brightness_auto_outlined, size: 18), tooltip: t('Same as the phone')),
+                  ButtonSegment(value: ThemeMode.dark, icon: const Icon(Icons.dark_mode_outlined, size: 18), tooltip: t('Dark')),
+                ],
+                selected: {mode},
+                onSelectionChanged: (v) => setThemeMode(v.first),
               ),
             ),
           ),
@@ -124,7 +143,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ]),
         const SizedBox(height: 20),
         OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(foregroundColor: W2W.error, side: const BorderSide(color: W2W.error), minimumSize: const Size.fromHeight(48)),
+          style: OutlinedButton.styleFrom(foregroundColor: W2W.error, side: BorderSide(color: W2W.error), minimumSize: const Size.fromHeight(48)),
           onPressed: () async {
             if (await confirm(context, t('Sign out?'), t('You will need to log in again.'), ok: t('Sign out'))) {
               await Repo.signOut();
@@ -161,7 +180,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Widget _section(String title) => Padding(
         padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
-        child: Text(title, style: const TextStyle(fontWeight: FontWeight.w800, color: W2W.onSurfaceVariant, fontSize: 13)),
+        child: Text(title, style: TextStyle(fontWeight: FontWeight.w800, color: W2W.onSurfaceVariant, fontSize: 13)),
       );
 
   Widget _group(List<Widget> tiles) => Card(
@@ -182,19 +201,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
 
   Future<void> _editPhone() async {
-    final c = TextEditingController(text: _phone ?? '');
-    final v = await showDialog<String>(
-      context: context,
-      builder: (d) => AlertDialog(
-        title: Text(t('Phone')),
-        content: TextField(controller: c, keyboardType: TextInputType.phone, autofocus: true,
-            decoration: InputDecoration(labelText: t('Phone (e.g. +201012345678)'), prefixIcon: const Icon(Icons.phone_outlined))),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(d), child: Text(t('Cancel'))),
-          FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(90, 44)), onPressed: () => Navigator.pop(d, c.text.trim()), child: Text(t('Save'))),
-        ],
-      ),
-    );
+    final r = await inputSheet(context, title: t('Phone'), fields: [
+      SheetField(t('Phone (e.g. +201012345678)'),
+          initial: _phone ?? '',
+          keyboard: TextInputType.phone,
+          icon: Icons.phone_outlined,
+          validator: (v) => v.isEmpty || RegExp(r'^\+?[0-9]{8,15}$').hasMatch(v) ? null : t('Digits only, 8–15')),
+    ]);
+    final v = r?.first;
     if (v == null) return;
     if (v.isNotEmpty && !RegExp(r'^\+?[0-9]{8,15}$').hasMatch(v)) {
       if (mounted) toast(context, t('Digits only, 8–15'), error: true);
@@ -210,32 +224,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _edit(BuildContext context) async {
-    final first = TextEditingController(text: profile['first_name']);
-    final last = TextEditingController(text: profile['last_name']);
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text(t('Edit profile')),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: first, decoration: InputDecoration(labelText: t('First name'))),
-          const SizedBox(height: 10),
-          TextField(controller: last, decoration: InputDecoration(labelText: t('Last name'))),
-        ]),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t('Cancel'))),
-          FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size(90, 44)),
-            onPressed: () => Navigator.pop(c, true),
-            child: Text(t('Save')),
-          ),
-        ],
-      ),
-    );
-    if (saved != true) return;
-    if (first.text.trim().isEmpty || last.text.trim().isEmpty) {
-      if (context.mounted) toast(context, t('Names cannot be empty'), error: true);
-      return;
-    }
+    final r = await inputSheet(context, title: t('Edit profile'), fields: [
+      SheetField(t('First name'), initial: '${profile['first_name'] ?? ''}', icon: Icons.person_outline, validator: (v) => v.isEmpty ? t('Required') : null),
+      SheetField(t('Last name'), initial: '${profile['last_name'] ?? ''}', validator: (v) => v.isEmpty ? t('Required') : null),
+    ]);
+    if (r == null) return;
+    final first = TextEditingController(text: r[0]), last = TextEditingController(text: r[1]);
     try {
       await Repo.updateProfile({'first_name': first.text.trim(), 'last_name': last.text.trim()});
       setState(() {

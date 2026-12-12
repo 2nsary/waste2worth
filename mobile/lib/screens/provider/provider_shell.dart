@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
 import '../../l10n.dart';
 import '../../data/repo.dart';
 import '../../theme.dart';
@@ -47,6 +48,17 @@ class _ProviderShellState extends State<ProviderShell> {
 
   final _inventoryFilter = ValueNotifier<String?>(null);
 
+  // the unread count is asked again only after a data change, not on every rebuild (tab switch, branch switch…)
+  int _unreadVersion = -1;
+  Future<int>? _unreadFuture;
+  Future<int> _unread() {
+    if (_unreadVersion != Repo.changes.value || _unreadFuture == null) {
+      _unreadVersion = Repo.changes.value;
+      _unreadFuture = Repo.unreadCount();
+    }
+    return _unreadFuture!;
+  }
+
   void goTo(int tab) => setState(() => _tab = tab);
 
   /// Home → Inventory, showing only the batches that need action now.
@@ -91,7 +103,7 @@ class _ProviderShellState extends State<ProviderShell> {
                 ValueListenableBuilder<int>(
                   valueListenable: Repo.changes,
                   builder: (context, _, _) => FutureBuilder<int>(
-                    future: Repo.unreadCount(),
+                    future: _unread(),
                     builder: (context, snap) => IconButton(
                       tooltip: t('Notifications'),
                       icon: Badge(
@@ -111,7 +123,10 @@ class _ProviderShellState extends State<ProviderShell> {
       body: IndexedStack(index: _tab, children: tabs),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
-        onDestinationSelected: goTo,
+        onDestinationSelected: (i) {
+          HapticFeedback.selectionClick();
+          goTo(i);
+        },
         destinations: [
           NavigationDestination(icon: Icon(Icons.grid_view_outlined), selectedIcon: Icon(Icons.grid_view_rounded, color: W2W.primary), label: t('Home')),
           NavigationDestination(icon: Icon(Icons.inventory_2_outlined), selectedIcon: Icon(Icons.inventory_2, color: W2W.primary), label: t('Inventory')),

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:material_ui/material_ui.dart' show ValueNotifier;
 import 'package:http/http.dart' as http;
@@ -14,7 +15,12 @@ class Repo {
   /// Bumped after every successful change (stock, waste, donation, discount…).
   /// Screens that show numbers listen to it and reload, so the dashboard is always up to date.
   static final changes = ValueNotifier<int>(0);
-  static void changed() => changes.value++;
+  static Timer? _debounce;
+  /// Several changes in a row (e.g. waste + stock update) cause a single refresh of the screens.
+  static void changed() {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 250), () => changes.value++);
+  }
 
   // ---------------- auth / profile ----------------
   static String? get uid => db.auth.currentUser?.id;
@@ -96,8 +102,10 @@ class Repo {
     return q.order('expiry_date').limit(200);
   }
 
-  static Future<List<Json>> foodItems() =>
-      db.from('food_item').select('*, food_category(name)').order('name');
+  static List<Json>? _foodItems;
+  /// The food item catalogue changes rarely, so it is loaded once per session.
+  static Future<List<Json>> foodItems() async =>
+      _foodItems ??= await db.from('food_item').select('*, food_category(name)').order('name');
 
   static Future<void> addInventory(Json data) async {
     await db.from('inventory').insert(data);

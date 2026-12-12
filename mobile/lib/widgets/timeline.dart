@@ -39,7 +39,7 @@ class TrackTimeline extends StatelessWidget {
                     child: Container(
                       width: 2,
                       margin: const EdgeInsets.symmetric(vertical: 2),
-                      color: s.state == StepState2.done ? W2W.primary : const Color(0xFFDCEFE7),
+                      color: s.state == StepState2.done ? W2W.primary : W2W.line,
                     ),
                   ),
               ]),
@@ -57,12 +57,12 @@ class TrackTimeline extends StatelessWidget {
                             color: s.state == StepState2.todo ? W2W.onSurfaceVariant : (s.state == StepState2.failed ? W2W.error : W2W.onSurface),
                           )),
                     ),
-                    if (s.time != null) Text(s.time!, style: const TextStyle(fontSize: 12, color: W2W.onSurfaceVariant)),
+                    if (s.time != null) Text(s.time!, style: TextStyle(fontSize: 12, color: W2W.onSurfaceVariant)),
                   ]),
                   if (s.subtitle != null && s.subtitle!.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
-                      child: Text(s.subtitle!, style: const TextStyle(fontSize: 13, color: W2W.onSurfaceVariant)),
+                      child: Text(s.subtitle!, style: TextStyle(fontSize: 13, color: W2W.onSurfaceVariant)),
                     ),
                 ]),
               ),
@@ -86,13 +86,13 @@ class _Dot extends StatelessWidget {
       height: 34,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: filled ? c : (step.state == StepState2.current ? W2W.tertiaryContainer.withValues(alpha: .45) : Colors.white),
+        color: filled ? c : (step.state == StepState2.current ? W2W.tertiaryContainer.withValues(alpha: .45) : W2W.card),
         border: Border.all(color: c, width: 2),
       ),
       child: Icon(
         step.state == StepState2.done ? Icons.check_rounded : (step.state == StepState2.failed ? Icons.close_rounded : step.icon),
         size: 18,
-        color: filled ? Colors.white : c,
+        color: filled ? W2W.card : c,
       ),
     );
   }

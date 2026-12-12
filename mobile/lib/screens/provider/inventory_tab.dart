@@ -96,9 +96,8 @@ class _InventoryTabState extends State<InventoryTab> {
                   _ => '${a['expiry_date']}'.compareTo('${b['expiry_date']}'),
                 });
           final totalKg = all.where((i) => i['unit'] == 'kg').fold<num>(0, (s, i) => s + n(i['quantity']));
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-            children: [
+          // header widgets first, then the cards – built lazily as they scroll into view (up to 200 batches)
+          final header = <Widget>[
               Text(t('Inventory'), style: Theme.of(context).textTheme.headlineMedium),
               Text(t('Take action before food goes to waste.'), style: TextStyle(color: W2W.onSurfaceVariant)),
               const SizedBox(height: 12),
@@ -134,8 +133,8 @@ class _InventoryTabState extends State<InventoryTab> {
                   ],
                   child: Container(
                     padding: const EdgeInsets.all(11),
-                    decoration: BoxDecoration(color: Colors.white, border: Border.all(color: W2W.outline), borderRadius: BorderRadius.circular(12)),
-                    child: const Icon(Icons.sort, color: W2W.primary),
+                    decoration: BoxDecoration(color: W2W.card, border: Border.all(color: W2W.outline), borderRadius: BorderRadius.circular(12)),
+                    child: Icon(Icons.sort, color: W2W.primary),
                   ),
                 ),
               ]),
@@ -174,19 +173,21 @@ class _InventoryTabState extends State<InventoryTab> {
               ),
               const SizedBox(height: 8),
               if (all.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(children: [
-                    Text(t('No stock yet. Add your first batch to start tracking expiry dates.'), textAlign: TextAlign.center),
-                    const SizedBox(height: 12),
-                    FilledButton.icon(onPressed: _addStock, icon: const Icon(Icons.add), label: Text(t('Add stock'))),
-                  ]),
+                EmptyHint(
+                  icon: Icons.inventory_2_outlined,
+                  title: t('No stock yet'),
+                  message: t('No stock yet. Add your first batch to start tracking expiry dates.'),
+                  action: FilledButton.icon(onPressed: _addStock, icon: const Icon(Icons.add), label: Text(t('Add stock'))),
                 )
               else if (items.isEmpty)
-                Padding(padding: EdgeInsets.all(32), child: Center(child: Text(t('No items here'))))
-              else
-                for (final i in items) _InventoryCard(item: i, branch: widget.branch, onChanged: reload),
-            ],
+                EmptyHint(icon: Icons.search_off, title: t('No items here'), message: t('Nothing matches this filter or search.'), action: TextButton(onPressed: () => setState(() { _filter = 'all'; _category = null; }), child: Text(t('Clear filters')))),
+          ];
+          return ListView.builder(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+            itemCount: header.length + items.length,
+            itemBuilder: (context, k) => k < header.length
+                ? header[k]
+                : _InventoryCard(key: ValueKey(items[k - header.length]['inventory_id']), item: items[k - header.length], branch: widget.branch, onChanged: reload),
           );
         },
       ),
@@ -195,7 +196,7 @@ class _InventoryTabState extends State<InventoryTab> {
 }
 
 class _InventoryCard extends StatelessWidget {
-  const _InventoryCard({required this.item, required this.branch, required this.onChanged});
+  const _InventoryCard({super.key, required this.item, required this.branch, required this.onChanged});
   final Json item;
   final Json branch;
   final Future<void> Function() onChanged;
@@ -226,7 +227,7 @@ class _InventoryCard extends StatelessWidget {
                   StatusChip(dayText, color: color),
                   PopupMenuButton<String>(
                     tooltip: t('More actions'),
-                    icon: const Icon(Icons.more_vert, color: W2W.onSurfaceVariant),
+                    icon: Icon(Icons.more_vert, color: W2W.onSurfaceVariant),
                     onSelected: (v) => switch (v) {
                       'discount' => _discount(context),
                       'chef' => Navigator.push(context, MaterialPageRoute(builder: (_) => ChefScreen(canUseInventory: true, startWith: '${item['food_item']}'))),
@@ -262,7 +263,7 @@ class _InventoryCard extends StatelessWidget {
                     Text(tf('AI risk: {level}', {'level': t('${ai['ai_waste_risk']}')}), style: TextStyle(fontSize: 12, color: _riskColor(ai), fontWeight: FontWeight.w600)),
                     const SizedBox(width: 8),
                   ],
-                  Text(t('Details'), style: const TextStyle(fontSize: 12, color: W2W.onSurfaceVariant)),
+                  Text(t('Details'), style: TextStyle(fontSize: 12, color: W2W.onSurfaceVariant)),
                 ]),
                 children: [
                   _detail(t('Batch number'), '${item['batch_number']}'),
@@ -282,7 +283,7 @@ class _InventoryCard extends StatelessWidget {
                 Expanded(
                   child: OutlinedButton.icon(
                     style: alert == 'expired'
-                        ? OutlinedButton.styleFrom(foregroundColor: W2W.error, side: const BorderSide(color: W2W.error))
+                        ? OutlinedButton.styleFrom(foregroundColor: W2W.error, side: BorderSide(color: W2W.error))
                         : null,
                     onPressed: () => _recordWaste(context),
                     icon: const Icon(Icons.delete_outline, size: 18),
@@ -323,7 +324,7 @@ class _InventoryCard extends StatelessWidget {
   Widget _detail(String label, String value) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 3),
         child: Row(children: [
-          Expanded(child: Text(label, style: const TextStyle(fontSize: 13, color: W2W.onSurfaceVariant))),
+          Expanded(child: Text(label, style: TextStyle(fontSize: 13, color: W2W.onSurfaceVariant))),
           Text(value, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
         ]),
       );
@@ -334,34 +335,21 @@ class _InventoryCard extends StatelessWidget {
   }
 
   Future<void> _adjust(BuildContext context) async {
-    final c = TextEditingController(text: fmt(n(item['quantity'])).replaceAll(',', ''));
-    final v = await showDialog<num>(
-      context: context,
-      builder: (d) => AlertDialog(
-        title: Text(t('Correct the quantity')),
-        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(tf('{item} · batch {b}', {'item': item['food_item'], 'b': item['batch_number']}), style: const TextStyle(color: W2W.onSurfaceVariant)),
-          const SizedBox(height: 12),
-          TextField(controller: c, autofocus: true, keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: InputDecoration(labelText: t('Counted quantity'), suffixText: unitLabel(item['unit']))),
-          const SizedBox(height: 8),
-          Text(t('Use this after a stock count. To throw food away, use "Record waste" so it counts in the reports.'),
-              style: const TextStyle(fontSize: 12, color: W2W.onSurfaceVariant)),
-        ]),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(d), child: Text(t('Cancel'))),
-          FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size(90, 44)),
-            onPressed: () {
-              final q = num.tryParse(c.text.replaceAll(',', '.'));
-              if (q == null || q < 0) return toast(context, t('Enter a quantity of 0 or more'), error: true);
-              Navigator.pop(d, q);
-            },
-            child: Text(t('Save')),
-          ),
-        ],
-      ),
+    final r = await inputSheet(
+      context,
+      title: t('Correct the quantity'),
+      subtitle: tf('{item} · batch {b}', {'item': item['food_item'], 'b': item['batch_number']}),
+      fields: [
+        SheetField(t('Counted quantity'),
+            initial: fmt(n(item['quantity'])).replaceAll(',', ''),
+            keyboard: const TextInputType.numberWithOptions(decimal: true),
+            suffix: unitLabel(item['unit']),
+            icon: Icons.inventory_2_outlined,
+            validator: (v) => (num.tryParse(v.replaceAll(',', '.')) ?? -1) < 0 ? t('Enter a quantity of 0 or more') : null),
+      ],
+      help: t('Use this after a stock count. To throw food away, use "Record waste" so it counts in the reports.'),
     );
+    final v = r == null ? null : num.parse(r.first.replaceAll(',', '.'));
     if (v == null) return;
     try {
       await Repo.setInventoryQuantity(item['inventory_id'] as int, v);
@@ -394,8 +382,8 @@ class _Fact extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style: const TextStyle(fontSize: 12, color: W2W.onSurfaceVariant)),
-        const SizedBox(height: 2),
+        Text(label, style: TextStyle(fontSize: 12, color: W2W.onSurfaceVariant)),
+        SizedBox(height: 2),
         Text(value, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: color ?? W2W.onSurface)),
       ]);
 }
@@ -415,7 +403,7 @@ class _RecordWasteSheetState extends State<RecordWasteSheet> {
   String _reason = 'expired';
   bool _busy = false;
 
-  static const reasons = ['expired', 'overproduction', 'low_demand', 'storage_issue', 'spoiled', 'damaged', 'other'];
+  static final reasons = ['expired', 'overproduction', 'low_demand', 'storage_issue', 'spoiled', 'damaged', 'other'];
 
   Future<void> _save() async {
     final q = num.tryParse(_qty.text);
@@ -438,7 +426,7 @@ class _RecordWasteSheetState extends State<RecordWasteSheet> {
           'q': qtyText(q, widget.item['unit']), 'item': widget.item['food_item'], 'left': qtyText(left, widget.item['unit'])}));
       }
     } catch (e) {
-      if (mounted) toast(context, errorText(e), error: true);
+      if (mounted) toast(context, errorText(e), error: true, onRetry: _save);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -451,15 +439,15 @@ class _RecordWasteSheetState extends State<RecordWasteSheet> {
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(t('Record waste'), style: Theme.of(context).textTheme.headlineSmall),
         Text('${widget.item['food_item']} · ${tf('{qty} in stock', {'qty': qtyText(widget.item['quantity'], widget.item['unit'])})}',
-            style: const TextStyle(color: W2W.onSurfaceVariant)),
-        const SizedBox(height: 16),
+            style: TextStyle(color: W2W.onSurfaceVariant)),
+        SizedBox(height: 16),
         TextField(
           controller: _qty,
           autofocus: true,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          keyboardType: TextInputType.numberWithOptions(decimal: true),
           decoration: InputDecoration(labelText: t('Quantity wasted'), suffixText: unitLabel(widget.item['unit'])),
         ),
-        const SizedBox(height: 8),
+        SizedBox(height: 8),
         // one tap for the common amounts
         Wrap(spacing: 6, children: [
           for (final f in [0.25, 0.5, 1.0])
@@ -468,17 +456,17 @@ class _RecordWasteSheetState extends State<RecordWasteSheet> {
               onPressed: () => _qty.text = fmt(n(widget.item['quantity']) * f).replaceAll(',', ''),
             ),
         ]),
-        const SizedBox(height: 12),
+        SizedBox(height: 12),
         Wrap(spacing: 6, runSpacing: 6, children: [
           for (final r in reasons)
             ChoiceChip(label: Text(pretty(r)), selected: _reason == r, onSelected: (_) => setState(() => _reason = r)),
         ]),
-        const SizedBox(height: 12),
+        SizedBox(height: 12),
         TextField(controller: _notes, decoration: InputDecoration(labelText: t('Notes (optional)'))),
-        const SizedBox(height: 16),
+        SizedBox(height: 16),
         FilledButton(
           onPressed: _busy ? null : _save,
-          child: _busy ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white)) : Text(t('Save')),
+          child: _busy ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: W2W.onPrimary)) : Text(t('Save')),
         ),
       ]),
     );
@@ -486,11 +474,12 @@ class _RecordWasteSheetState extends State<RecordWasteSheet> {
 }
 
 class _Mini extends StatelessWidget {
-  const _Mini({required this.icon, required this.value, required this.label, this.color = W2W.primary, this.onTap});
+  const _Mini({required this.icon, required this.value, required this.label, this.color, this.onTap});
   final IconData icon;
   final String value;
   final String label;
-  final Color color;
+  final Color? color;
+  Color get _c => color ?? W2W.primary;
   final VoidCallback? onTap;
 
   @override
@@ -498,7 +487,7 @@ class _Mini extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 3),
           child: Material(
-            color: color.withValues(alpha: .08),
+            color: _c.withValues(alpha: .08),
             borderRadius: BorderRadius.circular(14),
             child: InkWell(
               borderRadius: BorderRadius.circular(14),
@@ -506,10 +495,10 @@ class _Mini extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
                 child: Column(children: [
-                  Icon(icon, size: 18, color: color),
+                  Icon(icon, size: 18, color: _c),
                   const SizedBox(height: 4),
-                  Text(value, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: color)),
-                  Text(label, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: W2W.onSurfaceVariant)),
+                  Text(value, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: _c)),
+                  Text(label, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: W2W.onSurfaceVariant)),
                 ]),
               ),
             ),
@@ -549,13 +538,13 @@ class _DiscountSheetState extends State<_DiscountSheet> {
       padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.of(context).viewInsets.bottom),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(t('Start a discount'), style: Theme.of(context).textTheme.headlineSmall),
-        Text('${widget.item['food_item']} · ${qtyText(widget.item['quantity'], widget.item['unit'])}', style: const TextStyle(color: W2W.onSurfaceVariant)),
+        Text('${widget.item['food_item']} · ${qtyText(widget.item['quantity'], widget.item['unit'])}', style: TextStyle(color: W2W.onSurfaceVariant)),
         const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(color: W2W.surfaceLow, borderRadius: BorderRadius.circular(12)),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Icon(Icons.auto_awesome, size: 18, color: W2W.primary),
+            Icon(Icons.auto_awesome, size: 18, color: W2W.primary),
             const SizedBox(width: 8),
             Expanded(child: Text(tf('Suggested {p}%: {reason}', {'p': suggestedPercent(widget.item), 'reason': reason}), style: const TextStyle(fontSize: 13))),
           ]),
@@ -574,7 +563,7 @@ class _DiscountSheetState extends State<_DiscountSheet> {
         if (newPrice != null) ...[
           const SizedBox(height: 10),
           Text(tf('New price: {p} EGP until {date}', {'p': fmt(newPrice), 'date': fmtDate(widget.item['expiry_date'], year: false)}),
-              style: const TextStyle(fontWeight: FontWeight.w700, color: W2W.primary)),
+              style: TextStyle(fontWeight: FontWeight.w700, color: W2W.primary)),
         ],
         const SizedBox(height: 16),
         FilledButton.icon(

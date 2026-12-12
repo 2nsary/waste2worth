@@ -73,7 +73,7 @@ class _DonationsTabState extends State<DonationsTab> {
               ),
               const SizedBox(height: 12),
               if (list.isEmpty)
-                Padding(padding: EdgeInsets.all(32), child: Center(child: Text(t('No donations here yet'))))
+                EmptyHint(icon: Icons.volunteer_activism_outlined, title: t('No donations here yet'), message: t('Surplus food you donate shows here with its journey to the charity.'))
               else
                 for (final d in list) _DonationCard(d: d, onChanged: reload),
             ],
@@ -103,7 +103,7 @@ class _DonationCard extends StatelessWidget {
     final ended = d['status'] == 'cancelled' || d['status'] == 'expired';
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: Card(
+      child: PressScale(child: Card(
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
           onTap: () async {
@@ -117,7 +117,7 @@ class _DonationCard extends StatelessWidget {
               Row(children: [
                 Text('#DON-${d['donation_id']}', style: const TextStyle(fontWeight: FontWeight.w800)),
                 const SizedBox(width: 8),
-                Text(fmtDate(d['donation_date'], year: false), style: const TextStyle(fontSize: 12, color: W2W.onSurfaceVariant)),
+                Text(fmtDate(d['donation_date'], year: false), style: TextStyle(fontSize: 12, color: W2W.onSurfaceVariant)),
                 const Spacer(),
                 StatusChip.forStatus(d['status']),
               ]),
@@ -125,7 +125,7 @@ class _DonationCard extends StatelessWidget {
               Text(names, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600), maxLines: 2, overflow: TextOverflow.ellipsis),
               const SizedBox(height: 4),
               Text('${itemsTotal(items)} · ${tf('Pickup by {date}', {'date': fmtDateTime(d['pickup_deadline'])})}',
-                  style: const TextStyle(fontSize: 13, color: W2W.onSurfaceVariant)),
+                  style: TextStyle(fontSize: 13, color: W2W.onSurfaceVariant)),
               const SizedBox(height: 14),
               // mini progress: each milestone is a dot with its label right under it, joined by a line
               LayoutBuilder(builder: (context, c) {
@@ -133,7 +133,7 @@ class _DonationCard extends StatelessWidget {
                 return Stack(children: [
                   PositionedDirectional(
                     start: seg / 2, end: seg / 2, top: 8,
-                    child: Container(height: 2, color: const Color(0xFFDCEFE7)),
+                    child: Container(height: 2, color: W2W.line),
                   ),
                   if (reached > 1)
                     PositionedDirectional(
@@ -145,7 +145,7 @@ class _DonationCard extends StatelessWidget {
                       Expanded(
                         child: Column(children: [
                           Container(
-                            color: Colors.white,
+                            color: W2W.card,
                             child: Icon(i < reached ? Icons.check_circle : (i == reached && !ended ? Icons.radio_button_checked : Icons.circle_outlined),
                                 size: 18, color: i < reached ? W2W.primary : (i == reached && !ended ? W2W.tertiary : W2W.outline)),
                           ),
@@ -180,7 +180,7 @@ class _DonationCard extends StatelessWidget {
             ]),
           ),
         ),
-      ),
+      )),
     );
   }
 

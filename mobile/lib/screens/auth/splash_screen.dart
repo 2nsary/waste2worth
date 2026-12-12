@@ -7,14 +7,14 @@ class SplashScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: W2W.surface,
       body: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Image.asset('assets/logo_full.png', width: 240),
             const SizedBox(height: 24),
-            const SizedBox(width: 28, height: 28, child: CircularProgressIndicator(strokeWidth: 3, color: W2W.primary)),
+            SizedBox(width: 28, height: 28, child: CircularProgressIndicator(strokeWidth: 3, color: W2W.primary)),
           ],
         ),
       ),

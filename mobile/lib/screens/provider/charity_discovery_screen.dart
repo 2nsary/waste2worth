@@ -35,7 +35,7 @@ class _CharityDiscoveryScreenState extends State<CharityDiscoveryScreen> {
                 Card(
                   margin: const EdgeInsets.only(bottom: 10),
                   child: ListTile(
-                    leading: const CircleAvatar(backgroundColor: W2W.surfaceLow, child: Icon(Icons.volunteer_activism, color: W2W.primary)),
+                    leading: CircleAvatar(backgroundColor: W2W.surfaceLow, child: Icon(Icons.volunteer_activism, color: W2W.primary)),
                     title: Text('${c['name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
                     subtitle: Text('${c['city'] ?? ''} · ${tf('{n} beneficiaries\nNeeds: {needs}', {'n': c['beneficiary_capacity'] ?? 0, 'needs': (c['needed_categories'] ?? []).map((x) => t('$x')).join('، ')})}'),
                     isThreeLine: true,

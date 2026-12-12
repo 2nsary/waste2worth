@@ -22,7 +22,7 @@ class BranchesScreen extends StatelessWidget {
                 margin: const EdgeInsets.only(bottom: 12),
                 child: ExpansionTile(
                   shape: const Border(),
-                  leading: const CircleAvatar(backgroundColor: W2W.surfaceLow, child: Icon(Icons.storefront, color: W2W.primary)),
+                  leading: CircleAvatar(backgroundColor: W2W.surfaceLow, child: Icon(Icons.storefront, color: W2W.primary)),
                   title: Text('${o['name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
                   subtitle: Text('${pretty(o['type'])} · ${o['city'] ?? ''} · ${tf('Reg. {n}', {'n': o['registration_number'] ?? '-'})}'),
                   children: [

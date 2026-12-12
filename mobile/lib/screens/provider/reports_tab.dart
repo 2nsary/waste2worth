@@ -33,7 +33,7 @@ class ReportsTab extends StatelessWidget {
   }
 }
 
-const _palette = [W2W.primary, W2W.tertiary, Color(0xFF4F9D8C), Color(0xFFE08E45), Color(0xFF8CD8C6), Color(0xFF6F7976), W2W.error, Color(0xFF2E7D32)];
+List<Color> get _palette => [W2W.primary, W2W.tertiary, Color(0xFF4F9D8C), Color(0xFFE08E45), Color(0xFF8CD8C6), Color(0xFF6F7976), W2W.error, Color(0xFF2E7D32)];
 
 class _WasteAnalysis extends StatefulWidget {
   const _WasteAnalysis({required this.branchId});
@@ -153,9 +153,9 @@ class _WasteAnalysisState extends State<_WasteAnalysis> {
               Expanded(child: StatCard(icon: Icons.receipt_long_outlined, value: '${rows.length}', label: t('Waste records'), color: W2W.onSurfaceVariant)),
             ]),
             if (rows.isEmpty)
-              Padding(padding: const EdgeInsets.all(32), child: Center(child: Text(t('No waste in this period'))))
+              EmptyHint(icon: Icons.eco_outlined, title: t('No waste in this period'), message: t('Great job – nothing was thrown away. Try a longer period to compare.'))
             else ...[
-              SectionTitle(t('Waste per day'), trailing: Text(t('kg'), style: const TextStyle(fontSize: 12, color: W2W.onSurfaceVariant))),
+              SectionTitle(t('Waste per day'), trailing: Text(t('kg'), style: TextStyle(fontSize: 12, color: W2W.onSurfaceVariant))),
               Card(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(8, 20, 16, 8),
@@ -340,7 +340,7 @@ class _Forecast extends StatelessWidget {
             Row(children: [
               Expanded(
                 child: Text(tf('Decision Tree running inside the database · test error {e}%', {'e': deployedForecastMape}),
-                    style: const TextStyle(fontSize: 12, color: W2W.primary)),
+                    style: TextStyle(fontSize: 12, color: W2W.primary)),
               ),
               TextButton.icon(
                 onPressed: () async {
@@ -477,7 +477,7 @@ class _DiscountsState extends State<_Discounts> {
                 padding: const EdgeInsets.all(14),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
-                    const Icon(Icons.local_offer, color: W2W.primary),
+                    Icon(Icons.local_offer, color: W2W.primary),
                     const SizedBox(width: 8),
                     Expanded(child: Text(t('Smart discount suggestions'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
                   ]),
@@ -515,7 +515,7 @@ class _DiscountsState extends State<_Discounts> {
               Expanded(child: StatCard(icon: Icons.sell_outlined, value: '${fmt(recover)} ${t('EGP')}', label: t('Value you can still recover'))),
             ]),
             if (rows.isEmpty)
-              Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(t('No discount suggestions right now')))),
+              EmptyHint(icon: Icons.local_offer_outlined, title: t('No discount suggestions right now'), message: t('Press "Scan inventory now" after adding stock – items close to expiry get a suggestion.')),
             if (suggested.isNotEmpty) SectionTitle(tf('Suggested ({n})', {'n': suggested.length})),
             for (final r in suggested) _DiscountCard(r: r, onChanged: reload),
             if (running.isNotEmpty) SectionTitle(tf('Running now ({n})', {'n': running.length})),
@@ -559,7 +559,7 @@ class _DiscountCard extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('${inv['food_item']['name']}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
                 Text('${qtyText(inv['quantity'], inv['unit'])} · ${days <= 0 ? t('Expires today') : tf('{n} days left', {'n': days})}',
-                    style: const TextStyle(color: W2W.onSurfaceVariant, fontSize: 13)),
+                    style: TextStyle(color: W2W.onSurfaceVariant, fontSize: 13)),
               ]),
             ),
             if (!suggested) StatusChip(t('Running'), icon: Icons.play_arrow_rounded),
@@ -572,7 +572,7 @@ class _DiscountCard extends StatelessWidget {
             decoration: BoxDecoration(color: W2W.surfaceLow, borderRadius: BorderRadius.circular(10)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                const Icon(Icons.lightbulb_outline, size: 16, color: W2W.primary),
+                Icon(Icons.lightbulb_outline, size: 16, color: W2W.primary),
                 const SizedBox(width: 6),
                 Text(t('Why this discount?'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
               ]),
@@ -585,11 +585,11 @@ class _DiscountCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Row(children: [
-            Text('${fmt(n(r['original_price']))} ${t('EGP')}', style: const TextStyle(decoration: TextDecoration.lineThrough, color: W2W.onSurfaceVariant)),
-            const Icon(Icons.arrow_forward, size: 16, color: W2W.onSurfaceVariant),
-            Text(' ${fmt(n(r['discounted_price']))} ${t('EGP')}', style: const TextStyle(fontWeight: FontWeight.w800, color: W2W.primary, fontSize: 16)),
+            Text('${fmt(n(r['original_price']))} ${t('EGP')}', style: TextStyle(decoration: TextDecoration.lineThrough, color: W2W.onSurfaceVariant)),
+            Icon(Icons.arrow_forward, size: 16, color: W2W.onSurfaceVariant),
+            Text(' ${fmt(n(r['discounted_price']))} ${t('EGP')}', style: TextStyle(fontWeight: FontWeight.w800, color: W2W.primary, fontSize: 16)),
             const Spacer(),
-            Text(tf('≈ {v} EGP recovered', {'v': fmt(value)}), style: const TextStyle(fontSize: 12, color: W2W.onSurfaceVariant)),
+            Text(tf('≈ {v} EGP recovered', {'v': fmt(value)}), style: TextStyle(fontSize: 12, color: W2W.onSurfaceVariant)),
           ]),
           if (suggested) ...[
             const SizedBox(height: 10),

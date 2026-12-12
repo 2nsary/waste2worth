@@ -117,7 +117,7 @@ class _DashboardTabState extends State<DashboardTab> {
             ],
             const SizedBox(height: 16),
             _quickActions(context),
-            SectionTitle(t('AI action center'), trailing: const Icon(Icons.auto_awesome, color: W2W.primary, size: 20)),
+            SectionTitle(t('AI action center'), trailing: Icon(Icons.auto_awesome, color: W2W.primary, size: 20)),
             _AiActionCenter(
               inv: inv,
               ai: ai,
@@ -155,8 +155,8 @@ class _DashboardTabState extends State<DashboardTab> {
           const SizedBox(height: 2),
           Text(
               {(widget.branch['organization'] as Map?)?['name'] ?? '', widget.branch['name'] ?? ''}.where((x) => '$x'.isNotEmpty).join(' · '),
-              style: const TextStyle(color: W2W.onSurfaceVariant, fontWeight: FontWeight.w600)),
-          Text(_todayText(), style: const TextStyle(color: W2W.onSurfaceVariant, fontSize: 13)),
+              style: TextStyle(color: W2W.onSurfaceVariant, fontWeight: FontWeight.w600)),
+          Text(_todayText(), style: TextStyle(color: W2W.onSurfaceVariant, fontSize: 13)),
         ]),
       ),
       if (today != null)
@@ -185,7 +185,7 @@ class _DashboardTabState extends State<DashboardTab> {
       Expanded(
         child: SegmentedButton<int>(
           showSelectedIcon: false,
-          style: SegmentedButton.styleFrom(selectedBackgroundColor: W2W.primary, selectedForegroundColor: Colors.white, visualDensity: VisualDensity.compact),
+          style: SegmentedButton.styleFrom(selectedBackgroundColor: W2W.primary, selectedForegroundColor: W2W.onPrimary, visualDensity: VisualDensity.compact),
           segments: [
             ButtonSegment(value: 1, label: Text(t('Today'))),
             ButtonSegment(value: 7, label: Text(t('Week'))),
@@ -339,7 +339,7 @@ class _DashboardTabState extends State<DashboardTab> {
               CircleAvatar(
                 radius: 24,
                 backgroundColor: filled ? W2W.primary : W2W.surfaceLow,
-                child: Icon(icon, color: filled ? Colors.white : W2W.primary),
+                child: Icon(icon, color: filled ? W2W.onPrimary : W2W.primary),
               ),
               const SizedBox(height: 6),
               Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
@@ -396,15 +396,15 @@ class _Kpi extends StatelessWidget {
                 child: Icon(icon, size: 18, color: W2W.primary),
               ),
               const SizedBox(width: 8),
-              Expanded(child: Text(label, maxLines: 2, style: const TextStyle(fontSize: 12, color: W2W.onSurfaceVariant, fontWeight: FontWeight.w600))),
+              Expanded(child: Text(label, maxLines: 2, style: TextStyle(fontSize: 12, color: W2W.onSurfaceVariant, fontWeight: FontWeight.w600))),
             ]),
             const Spacer(),
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: AlignmentDirectional.centerStart,
               child: Text.rich(TextSpan(children: [
-                TextSpan(text: value, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: W2W.onSurface)),
-                if (unit != null) TextSpan(text: ' $unit', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: W2W.onSurfaceVariant)),
+                TextSpan(text: value, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: W2W.onSurface)),
+                if (unit != null) TextSpan(text: ' $unit', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: W2W.onSurfaceVariant)),
               ])),
             ),
             if (change != null)
@@ -416,7 +416,7 @@ class _Kpi extends StatelessWidget {
                 ),
               ])
             else if (sub != null)
-              Text(sub!, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: W2W.onSurfaceVariant)),
+              Text(sub!, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: W2W.onSurfaceVariant)),
           ]),
         ),
       ),
@@ -436,12 +436,12 @@ class _ActionBanner extends StatelessWidget {
         padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 8, 10),
         decoration: BoxDecoration(color: W2W.errorContainer, borderRadius: BorderRadius.circular(14)),
         child: Row(children: [
-          const Icon(Icons.warning_amber_rounded, color: W2W.error),
+          Icon(Icons.warning_amber_rounded, color: W2W.error),
           const SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(text, style: const TextStyle(fontWeight: FontWeight.w700)),
-              if (detail != null) Text(detail!, style: const TextStyle(fontSize: 12, color: W2W.onSurfaceVariant)),
+              if (detail != null) Text(detail!, style: TextStyle(fontSize: 12, color: W2W.onSurfaceVariant)),
             ]),
           ),
           FilledButton(
@@ -565,7 +565,7 @@ class _AiActionCenter extends StatelessWidget {
     recs.sort((a, b) => b.priority.compareTo(a.priority));
 
     if (recs.isEmpty) {
-      return Card(child: ListTile(leading: const Icon(Icons.check_circle, color: W2W.primary), title: Text(t('Nothing needs your attention right now'))));
+      return Card(child: ListTile(leading: Icon(Icons.check_circle, color: W2W.primary), title: Text(t('Nothing needs your attention right now'))));
     }
     return Card(
       child: Column(children: [
@@ -588,7 +588,7 @@ class _RecTile extends StatelessWidget {
         child: ExpansionTile(
           leading: CircleAvatar(backgroundColor: rec.color.withValues(alpha: .12), child: Icon(rec.icon, color: rec.color, size: 20)),
           title: Text(rec.title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-          subtitle: Text(t('Why? Tap to see the reason'), style: const TextStyle(fontSize: 11, color: W2W.onSurfaceVariant)),
+          subtitle: Text(t('Why? Tap to see the reason'), style: TextStyle(fontSize: 11, color: W2W.onSurfaceVariant)),
           trailing: rec.action == null
               ? null
               : FilledButton(
@@ -603,7 +603,7 @@ class _RecTile extends StatelessWidget {
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(color: W2W.surfaceLow, borderRadius: BorderRadius.circular(10)),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Icon(Icons.lightbulb_outline, size: 16, color: W2W.primary),
+                Icon(Icons.lightbulb_outline, size: 16, color: W2W.primary),
                 const SizedBox(width: 6),
                 Expanded(child: Text(rec.why, style: const TextStyle(fontSize: 13))),
               ]),
@@ -654,7 +654,7 @@ class _ForecastChartState extends State<_ForecastChart> {
                   label: HorizontalLineLabel(
                     show: true,
                     alignment: Alignment.topRight,
-                    style: const TextStyle(fontSize: 10, color: W2W.onSurfaceVariant),
+                    style: TextStyle(fontSize: 10, color: W2W.onSurfaceVariant),
                     labelResolver: (_) => t('normal day'),
                   ),
                 ),
@@ -711,7 +711,7 @@ class _ForecastChartState extends State<_ForecastChart> {
               widget.weather == null
                   ? t('Tap a day to see why it is higher or lower. (Weather forecast not available – a normal sunny day is assumed.)')
                   : t('Tap a day to see why it is higher or lower. Uses the weather forecast for your branch and any approved discounts.'),
-              style: const TextStyle(fontSize: 12, color: W2W.onSurfaceVariant),
+              style: TextStyle(fontSize: 12, color: W2W.onSurfaceVariant),
             ),
         ]),
       ),
@@ -735,10 +735,10 @@ class _ForecastChartState extends State<_ForecastChart> {
           if (promos.isNotEmpty) tf('Discounts running on: {c} (raise demand).', {'c': promos.map((c) => t('$c')).join('، ')}),
         ].join(' '), style: const TextStyle(fontSize: 12)),
         const SizedBox(height: 6),
-        Text(cats.map((c) => '${t('${c['category']}')} ${fmt(n(c['qty']).round())}').join(' · '), style: const TextStyle(fontSize: 11, color: W2W.onSurfaceVariant)),
+        Text(cats.map((c) => '${t('${c['category']}')} ${fmt(n(c['qty']).round())}').join(' · '), style: TextStyle(fontSize: 11, color: W2W.onSurfaceVariant)),
         const SizedBox(height: 4),
         Text(tf('Decision Tree model (dt-v1), {e}% error on test data', {'e': deployedForecastMape.toStringAsFixed(1)}),
-            style: const TextStyle(fontSize: 10, color: W2W.onSurfaceVariant)),
+            style: TextStyle(fontSize: 10, color: W2W.onSurfaceVariant)),
       ]),
     );
   }
@@ -870,7 +870,7 @@ class _CategoryDonutState extends State<_CategoryDonut> {
               )),
               Column(mainAxisSize: MainAxisSize.min, children: [
                 Text(fmt(sel == null ? total : n(sel['kg'])), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-                Text(sel == null ? t('kg total') : t('${sel['category']}'), style: const TextStyle(fontSize: 10, color: W2W.onSurfaceVariant)),
+                Text(sel == null ? t('kg total') : t('${sel['category']}'), style: TextStyle(fontSize: 10, color: W2W.onSurfaceVariant)),
               ]),
             ]),
           ),
@@ -894,7 +894,7 @@ class _CategoryDonutState extends State<_CategoryDonut> {
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
                   child: Text(tf('{kg} kg wasted · {co2} kg CO₂e', {'kg': fmt(n(sel['kg'])), 'co2': fmt(n(sel['co2']))}),
-                      style: const TextStyle(fontSize: 11, color: W2W.onSurfaceVariant)),
+                      style: TextStyle(fontSize: 11, color: W2W.onSurfaceVariant)),
                 ),
             ]),
           ),
@@ -920,7 +920,7 @@ class _ExpiryTimeline extends StatelessWidget {
         ? null
         : ListTile(
             dense: true,
-            leading: const Icon(Icons.delete_sweep_outlined, color: W2W.error),
+            leading: Icon(Icons.delete_sweep_outlined, color: W2W.error),
             title: Text(tf('{n} batches already expired – record them as waste', {'n': expired}), style: const TextStyle(fontWeight: FontWeight.w600)),
             trailing: const Icon(Icons.chevron_right),
             onTap: onTap,
@@ -928,7 +928,7 @@ class _ExpiryTimeline extends StatelessWidget {
     if (items.isEmpty) {
       return Card(
         child: Column(children: [
-          ListTile(leading: const Icon(Icons.check_circle, color: W2W.primary), title: Text(t('Nothing expires in the next 7 days'))),
+          ListTile(leading: Icon(Icons.check_circle, color: W2W.primary), title: Text(t('Nothing expires in the next 7 days'))),
           ?expiredRow,
         ]),
       );
@@ -964,7 +964,7 @@ class _ExpiryTimeline extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(vertical: 6),
                         child: Row(children: [
                           Expanded(child: Text('${i['food_item']}', style: const TextStyle(fontWeight: FontWeight.w600))),
-                          Text(qtyText(i['quantity'], i['unit']), style: const TextStyle(fontSize: 12, color: W2W.onSurfaceVariant)),
+                          Text(qtyText(i['quantity'], i['unit']), style: TextStyle(fontSize: 12, color: W2W.onSurfaceVariant)),
                           const SizedBox(width: 8),
                           Text(fmtDate(i['expiry_date'], year: false), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                         ]),
@@ -997,7 +997,7 @@ class _Impact extends StatelessWidget {
             Icon(icon, color: W2W.primary),
             const SizedBox(height: 4),
             FittedBox(child: Text(value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
-            Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, color: W2W.onSurfaceVariant)),
+            Text(label, textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: W2W.onSurfaceVariant)),
           ]),
         );
     return Card(
@@ -1014,7 +1014,7 @@ class _Impact extends StatelessWidget {
           Text(
             tf('Since the start: {kg} kg rescued and {co2} kg CO₂e avoided by this branch. Meals and CO₂e are estimates (about 0.42 kg per meal; CO₂e factor per food category).',
                 {'kg': fmt(n(k['rescued_all_kg'])), 'co2': fmt(n(k['co2_avoided_all_kg']))}),
-            style: const TextStyle(fontSize: 11, color: W2W.onSurfaceVariant),
+            style: TextStyle(fontSize: 11, color: W2W.onSurfaceVariant),
           ),
         ]),
       ),

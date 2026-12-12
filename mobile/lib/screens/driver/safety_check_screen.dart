@@ -92,7 +92,7 @@ class _SafetyCheckScreenState extends State<SafetyCheckScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
         children: [
-          Text(t('Check the food before loading it. All items must be OK to pick up.'), style: const TextStyle(color: W2W.onSurfaceVariant)),
+          Text(t('Check the food before loading it. All items must be OK to pick up.'), style: TextStyle(color: W2W.onSurfaceVariant)),
           const SizedBox(height: 16),
           // 1. temperature
           _title('1', t('Temperature')),
@@ -112,11 +112,11 @@ class _SafetyCheckScreenState extends State<SafetyCheckScreen> {
           const SizedBox(height: 18),
           // 2. packaging + food
           _title('2', t('Condition')),
-          Text(t('Packaging'), style: const TextStyle(fontSize: 13, color: W2W.onSurfaceVariant)),
+          Text(t('Packaging'), style: TextStyle(fontSize: 13, color: W2W.onSurfaceVariant)),
           const SizedBox(height: 6),
           _choices(['good', 'acceptable', 'damaged'], _packaging, (v) => setState(() => _packaging = v)),
           const SizedBox(height: 12),
-          Text(t('Food condition'), style: const TextStyle(fontSize: 13, color: W2W.onSurfaceVariant)),
+          Text(t('Food condition'), style: TextStyle(fontSize: 13, color: W2W.onSurfaceVariant)),
           const SizedBox(height: 6),
           _choices(['fresh', 'acceptable', 'unsafe'], _food, (v) => setState(() => _food = v)),
           const SizedBox(height: 18),
@@ -141,7 +141,7 @@ class _SafetyCheckScreenState extends State<SafetyCheckScreen> {
         ],
       ),
       bottomSheet: Container(
-        color: Colors.white,
+        color: W2W.card,
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
         child: SafeArea(
           top: false,
@@ -174,7 +174,7 @@ class _SafetyCheckScreenState extends State<SafetyCheckScreen> {
   Widget _title(String n, String text) => Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Row(children: [
-          CircleAvatar(radius: 12, backgroundColor: W2W.primary, child: Text(n, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700))),
+          CircleAvatar(radius: 12, backgroundColor: W2W.primary, child: Text(n, style: TextStyle(color: W2W.onPrimary, fontSize: 12, fontWeight: FontWeight.w700))),
           const SizedBox(width: 8),
           Text(text, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
         ]),

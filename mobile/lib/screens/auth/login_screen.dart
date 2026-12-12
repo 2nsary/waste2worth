@@ -51,6 +51,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       TextFormField(
                         controller: _email,
                         keyboardType: TextInputType.emailAddress,
+            textDirection: TextDirection.ltr,
                         autofillHints: const [AutofillHints.email],
                         textInputAction: TextInputAction.next,
                         decoration: InputDecoration(labelText: t('Email'), prefixIcon: const Icon(Icons.mail_outline)),
@@ -60,6 +61,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       TextFormField(
                         controller: _password,
                         obscureText: _hide,
+            textDirection: TextDirection.ltr,
                         autofillHints: const [AutofillHints.password],
                         decoration: InputDecoration(
                           labelText: t('Password'),
@@ -84,14 +86,14 @@ class _LoginScreenState extends State<LoginScreen> {
                       FilledButton.icon(
                         onPressed: _busy ? null : _login,
                         icon: _busy
-                            ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                            ? SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: W2W.onPrimary))
                             : const Icon(Icons.login),
                         label: Text(t('Login')),
                       ),
                       const SizedBox(height: 22),
                       Row(children: [
                         const Expanded(child: Divider()),
-                        Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: Text(t('New here?'), style: const TextStyle(color: W2W.onSurfaceVariant))),
+                        Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: Text(t('New here?'), style: TextStyle(color: W2W.onSurfaceVariant))),
                         const Expanded(child: Divider()),
                       ]),
                       const SizedBox(height: 14),

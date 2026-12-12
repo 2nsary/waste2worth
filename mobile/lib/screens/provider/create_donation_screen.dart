@@ -109,7 +109,7 @@ class _CreateDonationScreenState extends State<CreateDonationScreen> {
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Text('${i['food_item']}', style: const TextStyle(fontWeight: FontWeight.w600)),
                             Text('${qtyText(i['quantity'], i['unit'])} · ${tf('expires {date}', {'date': fmtDate(i['expiry_date'])})}',
-                                style: const TextStyle(fontSize: 12, color: W2W.onSurfaceVariant)),
+                                style: TextStyle(fontSize: 12, color: W2W.onSurfaceVariant)),
                           ]),
                         ),
                         if (_selected.containsKey(i['inventory_id']))

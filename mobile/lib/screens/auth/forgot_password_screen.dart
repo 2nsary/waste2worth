@@ -45,12 +45,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 TextField(
                   controller: _email,
                   keyboardType: TextInputType.emailAddress,
+            textDirection: TextDirection.ltr,
                   decoration: InputDecoration(labelText: t('Email'), prefixIcon: const Icon(Icons.mail_outline)),
                 ),
                 const SizedBox(height: 20),
                 FilledButton.icon(onPressed: _busy ? null : _send, icon: const Icon(Icons.send_outlined), label: Text(t('Send reset link'))),
               ] else ...[
-                const Icon(Icons.mark_email_read_outlined, size: 64, color: W2W.primary),
+                Icon(Icons.mark_email_read_outlined, size: 64, color: W2W.primary),
                 const SizedBox(height: 16),
                 FilledButton(onPressed: () => Navigator.pop(context), child: Text(t('Back to login'))),
               ],

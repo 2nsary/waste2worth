@@ -110,7 +110,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             child: Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: W2W.card,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: _role == ty.$1 ? W2W.primary : W2W.outline, width: _role == ty.$1 ? 2 : 1),
               ),
@@ -124,7 +124,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 const SizedBox(height: 12),
                 Text(ty.$3, style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: 4),
-                Text(ty.$4, style: const TextStyle(color: W2W.onSurfaceVariant)),
+                Text(ty.$4, style: TextStyle(color: W2W.onSurfaceVariant)),
                 const SizedBox(height: 10),
                 Wrap(spacing: 6, runSpacing: 6, children: [for (final tag in ty.$5) StatusChip(tag)]),
               ]),
@@ -159,6 +159,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           TextFormField(
             controller: _email,
             keyboardType: TextInputType.emailAddress,
+            textDirection: TextDirection.ltr,
             decoration: InputDecoration(labelText: t('Email'), prefixIcon: Icon(Icons.mail_outline)),
             validator: (v) => RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch((v ?? '').trim()) ? null : t('Enter a valid email'),
           ),
@@ -166,6 +167,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           TextFormField(
             controller: _phone,
             keyboardType: TextInputType.phone,
+            textDirection: TextDirection.ltr,
             decoration: InputDecoration(labelText: t('Phone (e.g. +201012345678)'), prefixIcon: Icon(Icons.phone_outlined)),
             validator: (v) => (v == null || v.isEmpty || RegExp(r'^\+?[0-9]{8,15}$').hasMatch(v)) ? null : t('Digits only, 8–15'),
           ),
@@ -173,11 +175,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
           TextFormField(
             controller: _password,
             obscureText: _hide,
+            textDirection: TextDirection.ltr,
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
               labelText: t('Password'),
               prefixIcon: const Icon(Icons.lock_outline),
-              suffixIcon: IconButton(icon: Icon(_hide ? Icons.visibility_outlined : Icons.visibility_off_outlined), onPressed: () => setState(() => _hide = !_hide)),
+              suffixIcon: IconButton(tooltip: _hide ? t('Show password') : t('Hide password'), icon: Icon(_hide ? Icons.visibility_outlined : Icons.visibility_off_outlined), onPressed: () => setState(() => _hide = !_hide)),
             ),
             validator: (v) => (v == null || v.length < 8) ? t('At least 8 characters') : null,
           ),
@@ -187,6 +190,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           TextFormField(
             controller: _password2,
             obscureText: _hide,
+            textDirection: TextDirection.ltr,
             decoration: InputDecoration(labelText: t('Confirm password'), prefixIcon: const Icon(Icons.lock_reset)),
             validator: (v) => v != _password.text ? t('The passwords do not match') : null,
           ),
@@ -194,7 +198,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           FilledButton(
             onPressed: _busy ? null : _submit,
             child: _busy
-                ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: W2W.onPrimary))
                 : Text(t('Create account')),
           ),
         ],
@@ -213,9 +217,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
       0 || 1 => (t('Weak'), W2W.error),
       2 => (t('Fair'), W2W.tertiary),
       3 => (t('Good'), W2W.primary),
-      _ => (t('Strong'), const Color(0xFF0B5D3B)),
+      _ => (t('Strong'), W2W.dark ? const Color(0xFF7DE3C3) : const Color(0xFF0B5D3B)),
     };
-    if (p.isEmpty) return Text(t('Use 8+ characters with letters and numbers'), style: const TextStyle(fontSize: 12, color: W2W.onSurfaceVariant));
+    if (p.isEmpty) return Text(t('Use 8+ characters with letters and numbers'), style: TextStyle(fontSize: 12, color: W2W.onSurfaceVariant));
     return Row(children: [
       for (var i = 0; i < 4; i++)
         Expanded(child: Container(height: 5, margin: const EdgeInsetsDirectional.only(end: 4), decoration: BoxDecoration(color: i < score ? color : W2W.surfaceLow, borderRadius: BorderRadius.circular(3)))),

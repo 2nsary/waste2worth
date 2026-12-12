@@ -117,7 +117,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 value: _unreadOnly,
                 onChanged: (v) => setState(() => _unreadOnly = v),
               ),
-              if (rows.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(t('Nothing here')))),
+              if (rows.isEmpty) EmptyHint(icon: Icons.mark_email_read_outlined, title: t('Nothing here'), message: t('No notifications match this filter.')),
               for (final g in groups.entries) ...[
                 Padding(
                   padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
@@ -146,7 +146,7 @@ class _NotificationCard extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       clipBehavior: Clip.antiAlias,
-      color: unread ? Colors.white : const Color(0xFFF7FBF9),
+      color: unread ? W2W.card : W2W.cardMuted,
       child: InkWell(
         onTap: unread
             ? () async {
@@ -173,14 +173,14 @@ class _NotificationCard extends StatelessWidget {
                   if (unread) Container(width: 8, height: 8, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
                 ]),
                 const SizedBox(height: 2),
-                Text('${r['body'] ?? ''}', style: const TextStyle(fontSize: 13, color: W2W.onSurfaceVariant)),
+                Text('${r['body'] ?? ''}', style: TextStyle(fontSize: 13, color: W2W.onSurfaceVariant)),
                 const SizedBox(height: 6),
                 Row(children: [
                   StatusChip(imp == 2 ? t('Urgent') : (imp == 1 ? t('Important') : t('Info')), color: c),
                   const SizedBox(width: 6),
                   StatusChip(_NotificationsScreenState.typeLabel('${r['type']}'), color: W2W.onSurfaceVariant),
                   const Spacer(),
-                  Text(fmtDateTime(r['created_at']), style: const TextStyle(fontSize: 11, color: W2W.onSurfaceVariant)),
+                  Text(fmtDateTime(r['created_at']), style: TextStyle(fontSize: 11, color: W2W.onSurfaceVariant)),
                 ]),
               ]),
             ),

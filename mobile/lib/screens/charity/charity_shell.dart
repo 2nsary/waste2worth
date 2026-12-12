@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
 import '../../l10n.dart';
 import '../../data/repo.dart';
 import '../../theme.dart';
@@ -64,6 +65,7 @@ class _CharityShellState extends State<CharityShell> {
             onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChefScreen())),
           ),
           IconButton(
+            tooltip: t('Notifications'),
             icon: const Icon(Icons.notifications_outlined),
             onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen())),
           ),
@@ -72,7 +74,10 @@ class _CharityShellState extends State<CharityShell> {
       body: IndexedStack(index: _tab, children: pages),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
+        onDestinationSelected: (i) {
+          HapticFeedback.selectionClick();
+          setState(() => _tab = i);
+        },
         destinations: [
           NavigationDestination(icon: Icon(Icons.inbox_outlined), selectedIcon: Icon(Icons.inbox, color: W2W.primary), label: t('Offers')),
           NavigationDestination(icon: Icon(Icons.history), label: t('Received')),
@@ -118,9 +123,10 @@ class _Offers extends StatelessWidget {
             ],
             const SizedBox(height: 12),
             if (rows.isEmpty)
-              Padding(
-                padding: const EdgeInsets.all(32),
-                child: Center(child: Text(history ? t('Nothing received yet') : t('No new offers right now'))),
+              EmptyHint(
+                icon: history ? Icons.inventory_2_outlined : Icons.inbox_outlined,
+                title: history ? t('Nothing received yet') : t('No new offers right now'),
+                message: history ? t('Donations you accept and receive are listed here.') : t('You will get a notification when a restaurant offers you food.'),
               ),
             for (final a in rows) _OfferCard(a: a, onChanged: reload),
           ],
@@ -147,22 +153,22 @@ class _OfferCard extends StatelessWidget {
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            const Icon(Icons.storefront, color: W2W.primary),
+            Icon(Icons.storefront, color: W2W.primary),
             const SizedBox(width: 8),
             Expanded(child: Text('${b['name'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
             StatusChip.forStatus(a['status']),
           ]),
-          Text('${b['street'] ?? ''}, ${b['city'] ?? ''}', style: const TextStyle(color: W2W.onSurfaceVariant)),
+          Text('${b['street'] ?? ''}, ${b['city'] ?? ''}', style: TextStyle(color: W2W.onSurfaceVariant)),
           const SizedBox(height: 8),
           for (final i in items)
             Text('• ${((i['inventory'] as Map?)?['food_item'] as Map?)?['name'] ?? ''} — ${qtyText(i['quantity'], i['unit'])}'),
           const SizedBox(height: 6),
           Text(tf('Total {qty} kg · pickup by {date}', {'qty': fmt(n(a['quantity'])), 'date': fmtDateTime(d['pickup_deadline'])}), style: const TextStyle(fontWeight: FontWeight.w600)),
-          if (a['match_score'] != null) Text(tf('Match score {n}%', {'n': fmt(n(a['match_score']))}), style: const TextStyle(color: W2W.primary, fontSize: 13)),
+          if (a['match_score'] != null) Text(tf('Match score {n}%', {'n': fmt(n(a['match_score']))}), style: TextStyle(color: W2W.primary, fontSize: 13)),
           if (delivery != null) ...[
             const SizedBox(height: 6),
             Row(children: [
-              const Icon(Icons.local_shipping, size: 16, color: W2W.tertiary),
+              Icon(Icons.local_shipping, size: 16, color: W2W.tertiary),
               Text(' ${pretty(delivery['status'])} · ${delivery['driver_name'] ?? t('driver not assigned yet')} · ${delivery['tracking_number'] ?? ''}',
                   style: const TextStyle(fontSize: 13)),
             ]),
@@ -240,7 +246,7 @@ class _CharityProfileState extends State<_CharityProfile> {
       children: [
         Card(
           child: ListTile(
-            leading: const CircleAvatar(backgroundColor: W2W.primary, child: Icon(Icons.volunteer_activism, color: Colors.white)),
+            leading: CircleAvatar(backgroundColor: W2W.primary, child: Icon(Icons.volunteer_activism, color: W2W.onPrimary)),
             title: Text('${widget.charity['name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
             subtitle: Text('${widget.profile['email']}'),
             trailing: StatusChip.forStatus(widget.charity['verification_status']),

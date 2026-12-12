@@ -56,7 +56,7 @@ class _StaffScreenState extends State<StaffScreen> {
                           child: ListTile(
                             leading: CircleAvatar(
                                 backgroundColor: W2W.surfaceLow,
-                                child: Text('${s['full_name']}'.substring(0, 1), style: const TextStyle(color: W2W.primary))),
+                                child: Text('${s['full_name']}'.substring(0, 1), style: TextStyle(color: W2W.primary))),
                             title: Text('${s['full_name']}', style: const TextStyle(fontWeight: FontWeight.w600)),
                             subtitle: Text('${s['job_title']} · ${tf('since {date}', {'date': fmtDate(s['hire_date'])})}'),
                             trailing: StatusChip.forStatus(s['employment_status']),
