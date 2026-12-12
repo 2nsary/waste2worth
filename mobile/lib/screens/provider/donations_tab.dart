@@ -94,7 +94,6 @@ class _DonationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final items = List<Json>.from(d['donation_item']);
-    final qty = items.fold<num>(0, (s, i) => s + n(i['quantity']));
     final names = items.map((i) => ((i['inventory'] as Map?)?['food_item'] as Map?)?['name'] ?? '').toSet().join('، ');
     final steps = donationSteps(d, t: t, tf: tf, when: (v) => v == null ? null : fmtDateTime(v));
     final current = steps.where((s) => s.state == StepState2.current).firstOrNull;
@@ -125,27 +124,39 @@ class _DonationCard extends StatelessWidget {
               const SizedBox(height: 6),
               Text(names, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600), maxLines: 2, overflow: TextOverflow.ellipsis),
               const SizedBox(height: 4),
-              Text('${fmt(qty)} ${t('kg')} · ${tf('Pickup by {date}', {'date': fmtDateTime(d['pickup_deadline'])})}',
+              Text('${itemsTotal(items)} · ${tf('Pickup by {date}', {'date': fmtDateTime(d['pickup_deadline'])})}',
                   style: const TextStyle(fontSize: 13, color: W2W.onSurfaceVariant)),
               const SizedBox(height: 14),
-              // mini progress
-              Row(children: [
-                for (var i = 0; i < milestones.length; i++) ...[
-                  Icon(i < reached ? Icons.check_circle : (i == reached && !ended ? Icons.radio_button_checked : Icons.circle_outlined),
-                      size: 18, color: i < reached ? W2W.primary : (i == reached && !ended ? W2W.tertiary : W2W.outline)),
-                  if (i < milestones.length - 1)
-                    Expanded(child: Container(height: 2, color: i < reached - 1 ? W2W.primary : const Color(0xFFDCEFE7))),
-                ],
-              ]),
-              const SizedBox(height: 4),
-              Row(children: [
-                for (var i = 0; i < milestones.length; i++)
-                  Expanded(
-                    child: Text(milestones[i],
-                        textAlign: i == 0 ? TextAlign.start : (i == milestones.length - 1 ? TextAlign.end : TextAlign.center),
-                        style: TextStyle(fontSize: 10, color: i < reached ? W2W.primary : W2W.onSurfaceVariant, fontWeight: i == reached ? FontWeight.w700 : FontWeight.w500)),
+              // mini progress: each milestone is a dot with its label right under it, joined by a line
+              LayoutBuilder(builder: (context, c) {
+                final seg = c.maxWidth / milestones.length;
+                return Stack(children: [
+                  PositionedDirectional(
+                    start: seg / 2, end: seg / 2, top: 8,
+                    child: Container(height: 2, color: const Color(0xFFDCEFE7)),
                   ),
-              ]),
+                  if (reached > 1)
+                    PositionedDirectional(
+                      start: seg / 2, top: 8,
+                      child: Container(height: 2, width: seg * (reached - 1).clamp(0, milestones.length - 1), color: W2W.primary),
+                    ),
+                  Row(children: [
+                    for (var i = 0; i < milestones.length; i++)
+                      Expanded(
+                        child: Column(children: [
+                          Container(
+                            color: Colors.white,
+                            child: Icon(i < reached ? Icons.check_circle : (i == reached && !ended ? Icons.radio_button_checked : Icons.circle_outlined),
+                                size: 18, color: i < reached ? W2W.primary : (i == reached && !ended ? W2W.tertiary : W2W.outline)),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(milestones[i], textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 10, color: i < reached ? W2W.primary : W2W.onSurfaceVariant, fontWeight: i == reached ? FontWeight.w700 : FontWeight.w500)),
+                        ]),
+                      ),
+                  ]),
+                ]);
+              }),
               const SizedBox(height: 10),
               Container(
                 width: double.infinity,

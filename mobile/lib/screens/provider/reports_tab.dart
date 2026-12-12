@@ -181,8 +181,16 @@ class _WasteAnalysisState extends State<_WasteAnalysis> {
                         bottomTitles: AxisTitles(
                           sideTitles: SideTitles(
                             showTitles: true,
-                            interval: _days <= 7 ? 1 : (_days <= 30 ? 7 : 15),
-                            getTitlesWidget: (v, m) => Text(DateFormat('d/M').format(from.add(Duration(days: v.toInt()))), style: const TextStyle(fontSize: 10)),
+                            reservedSize: 22,
+                            // bar charts draw a title for every bar, so only keep every few days (counted back from today)
+                            getTitlesWidget: (v, m) {
+                              final i = v.toInt(), step = _days <= 7 ? 1 : (_days <= 30 ? 7 : 15);
+                              if ((_days - 1 - i) % step != 0) return const SizedBox();
+                              return Padding(
+                                padding: const EdgeInsets.only(top: 4),
+                                child: Text(DateFormat('d/M').format(from.add(Duration(days: i))), style: const TextStyle(fontSize: 10)),
+                              );
+                            },
                           ),
                         ),
                       ),

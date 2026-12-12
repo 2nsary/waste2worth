@@ -46,7 +46,6 @@ class _DonationTrackingScreenState extends State<DonationTrackingScreen> {
           final done = steps.where((s) => s.state == StepState2.done).length;
           final current = steps.where((s) => s.state == StepState2.current).firstOrNull;
           final items = List<Json>.from(d['donation_item'] ?? const []);
-          final qty = items.fold<num>(0, (s, i) => s + n(i['quantity']));
           final branch = (d['branch'] ?? {}) as Map;
           return ListView(
             padding: const EdgeInsets.all(16),
@@ -100,7 +99,7 @@ class _DonationTrackingScreenState extends State<DonationTrackingScreen> {
                         ]),
                       ),
                     const SizedBox(height: 6),
-                    Text(tf('Total {qty} kg', {'qty': fmt(qty)}), style: const TextStyle(color: W2W.onSurfaceVariant, fontSize: 13)),
+                    Text(tf('Total: {qty}', {'qty': itemsTotal(items)}), style: const TextStyle(color: W2W.onSurfaceVariant, fontSize: 13)),
                   ]),
                 ),
               ),

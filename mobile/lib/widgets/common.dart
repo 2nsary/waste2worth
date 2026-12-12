@@ -31,6 +31,15 @@ String unitLabel(dynamic u) => t('unit:${u ?? ''}') == 'unit:${u ?? ''}' ? '${u 
 /// "8 kg" / "8 كيلو"
 String qtyText(dynamic q, dynamic unit) => '${fmt(n(q))} ${unitLabel(unit)}';
 
+/// Total of donation items: "76.6 liters" when all items share a unit, "12 kg + 5 l" otherwise.
+String itemsTotal(List items) {
+  final by = <String, num>{};
+  for (final i in items) {
+    by.update('${i['unit'] ?? 'kg'}', (v) => v + n(i['quantity']), ifAbsent: () => n(i['quantity']));
+  }
+  return by.entries.map((e) => qtyText(e.value, e.key)).join(' + ');
+}
+
 String pretty(String? s) => s == null || s.isEmpty ? '-' : t((s[0].toUpperCase() + s.substring(1)).replaceAll('_', ' '));
 
 /// Short result message after an action. Green with a tick for success, red with the reason for errors.
