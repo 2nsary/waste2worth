@@ -116,13 +116,25 @@ class _AuthGateState extends State<AuthGate> {
     super.dispose();
   }
 
+  // The profile is loaded once per signed-in user. Rebuilding (language / theme switch) must not reload it,
+  // otherwise the home screen would restart and lose the open tab.
+  String? _profileUser;
+  Future<Json?>? _profile;
+  Future<Json?> _profileFor(String? uid) {
+    if (_profile == null || _profileUser != uid) {
+      _profileUser = uid;
+      _profile = Repo.myProfile();
+    }
+    return _profile!;
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!_splashDone) return const SplashScreen();
     if (db.auth.currentSession == null) return const LoginScreen();
     return FutureBuilder<Json?>(
       key: ValueKey(db.auth.currentUser?.id),
-      future: Repo.myProfile(),
+      future: _profileFor(db.auth.currentUser?.id),
       builder: (context, snap) {
         if (snap.connectionState != ConnectionState.done) return const SplashScreen();
         final profile = snap.data;
