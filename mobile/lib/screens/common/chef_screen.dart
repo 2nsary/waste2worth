@@ -247,7 +247,7 @@ class _RecipeCard extends StatelessWidget {
               Wrap(spacing: 6, runSpacing: 6, children: [
                 StatusChip('${r['minutes']} ${t('min')}', color: W2W.tertiary, icon: Icons.schedule_rounded),
                 StatusChip(tf('{n}% you have', {'n': r['match_pct']})),
-                if (r['rating_avg'] != null) StatusChip('${n(r['rating_avg']).toStringAsFixed(1)}', color: W2W.warning, icon: Icons.star_rounded),
+                if (r['rating_avg'] != null) StatusChip(n(r['rating_avg']).toStringAsFixed(1), color: W2W.warning, icon: Icons.star_rounded),
               ]),
               const SizedBox(height: 6),
               Text(
