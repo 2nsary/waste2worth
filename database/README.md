@@ -17,6 +17,8 @@ Run the scripts in order in the Supabase **SQL Editor**:
 | `10_perf.sql` | Performance fixes found in testing: faster AI inventory view, stored halal flag for the chef search |
 | `11_stock_and_charity_rules.sql` | Fixes from team testing: stock reduced at pickup, no over-promising a batch, matching only charities with an account, charity account status follows verification |
 | `12_city_location.sql` | Fills missing branch / charity coordinates from the city so app-registered charities can be matched |
+| `13_dashboard.sql` | `dashboard_summary()` – all numbers of the in-app dashboard for one branch and period in one call |
+| `14_forecast_week.sql` | `forecast_week()` – 7-day demand forecast using the weather forecast and approved discounts |
 | `04_seed.sql` | Demo data: 5 organizations, 7 branches, 6 charities, ~1,400 inventory batches, ~500 waste records, donations, deliveries, forecasts |
 
 Current status: all 4 scripts executed on the live project ✅ (25 tables, 1,386 inventory rows, 497 waste records, 55 donations, 53 deliveries, 1,188 forecasts).
