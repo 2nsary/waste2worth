@@ -15,6 +15,8 @@ Run the scripts in order in the Supabase **SQL Editor**:
 | `08_ml_integration.sql` | Live AI waste risk (`v_inventory_ai`), nightly forecasts (`refresh_forecasts` + pg_cron), AI-aware discounts, expired-food donation block |
 | `09_pickup_safety.sql` | Database rule: pickup only after a passed food-safety check (found in testing) |
 | `10_perf.sql` | Performance fixes found in testing: faster AI inventory view, stored halal flag for the chef search |
+| `11_stock_and_charity_rules.sql` | Fixes from team testing: stock reduced at pickup, no over-promising a batch, matching only charities with an account, charity account status follows verification |
+| `12_city_location.sql` | Fills missing branch / charity coordinates from the city so app-registered charities can be matched |
 | `04_seed.sql` | Demo data: 5 organizations, 7 branches, 6 charities, ~1,400 inventory batches, ~500 waste records, donations, deliveries, forecasts |
 
 Current status: all 4 scripts executed on the live project ✅ (25 tables, 1,386 inventory rows, 497 waste records, 55 donations, 53 deliveries, 1,188 forecasts).
