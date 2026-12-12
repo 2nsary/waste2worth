@@ -48,7 +48,7 @@ Legend: `[x]` done · `[ ]` not done yet. Every finished item gets ticked and co
 - [x] Food providers include homes (بيوت); Arabic switched to Egyptian dialect
 - [x] Chatbot: pork/alcohol recipes hidden, filters (breakfast / main dish / desserts / vegetarian), molokhia & other Egyptian dishes reported honestly instead of wrong translation
 - [x] Safety: expired food (or food expiring before pickup) blocked from donations by a database rule; chatbot never suggests expired food
-- [ ] Live test with real accounts for each role (provider, charity, driver)
+- [x] Live test with real accounts for each role (provider, charity, driver)
 
 ## 4. Admin Website – External Dashboard (`admin-web/`)  — Sat night
 - [x] Admin login
@@ -63,10 +63,10 @@ Legend: `[x]` done · `[ ]` not done yet. Every finished item gets ticked and co
 - [x] Analyze responses (charts + summary) → 80 responses, `feedback/survey_analysis.ipynb`, write-up in `docs/phase3/results_survey.md`
 
 ## 6. Testing (`testing/`)  — Sun morning
-- [ ] Test cases table (functional requirements FR 1–7)
-- [ ] Non-functional checks (response time, validation, unauthorized access)
-- [ ] Flutter widget/unit tests for key flows
-- [ ] Model evaluation on separate test set (NFR 5)
+- [x] Test cases table (functional requirements FR 1–7) → `testing/README.md` (27/27 pass)
+- [x] Non-functional checks (response time, validation, unauthorized access) + load test
+- [x] Flutter unit tests for key flows (12/12)
+- [x] Model evaluation on separate test set (NFR 5)
 - [ ] Usability test: record waste within 2 minutes
 
 ## 7. Deployment  — Sun morning
