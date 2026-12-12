@@ -129,6 +129,6 @@ Object.assign(AR, {
   'Alerts': 'التنبيهات', 'Open alerts at export time': 'التنبيهات المفتوحة وقت التصدير', 'Model metrics (test sets, real data and live)': 'أرقام الموديلات (الاختبار والداتا الحقيقية واللايف)',
   'PDF report of a page': 'تقرير PDF لأي صفحة', 'Open any dashboard page, then print it to PDF': 'افتح أي صفحة واطبعها PDF', 'Download CSV': 'نزّل CSV', 'Print / save as PDF': 'اطبع / احفظ PDF',
   'Report exported': 'التقرير اتنزّل', 'Choose a start date before the end date': 'اختار تاريخ بداية قبل تاريخ النهاية',
-  'Metric': 'المؤشر', 'Value': 'القيمة', 'Rescued kg': 'منقذ كيلو', 'Wasted kg': 'هدر كيلو', 'Stock kg': 'مخزن كيلو', 'Expiring 3d': 'بيخلص خلال 3 أيام', 'Late': 'متأخر',
+  'Waste by category': 'الهدر حسب النوع', 'Metric': 'المؤشر', 'Value': 'القيمة', 'Rescued kg': 'منقذ كيلو', 'Wasted kg': 'هدر كيلو', 'Stock kg': 'مخزن كيلو', 'Expiring 3d': 'بيخلص خلال 3 أيام', 'Late': 'متأخر',
   'Group': 'المجموعة', 'Level': 'المستوى', 'Kind': 'النوع', 'Branch / id': 'الفرع / الرقم', 'Limit': 'الحد',
 });
