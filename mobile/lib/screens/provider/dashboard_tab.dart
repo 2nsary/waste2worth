@@ -506,7 +506,7 @@ class _AiActionCenter extends StatelessWidget {
         color: W2W.tertiary,
         priority: 2,
         title: tf('High waste risk: {item}', {'item': i['food_item']}),
-        why: tf('Stock {qty}, expected sales about {sold} before expiry ({days} days), so about {left} would be left. Risk model: {acc}% accurate on test data.', {
+        why: tf('Stock {qty}, expected sales about {sold} before expiry ({days} days), so about {left} would be left.', {
           'qty': qtyText(i['quantity'], i['unit']),
           'sold': qtyText(a['expected_sold'], i['unit']),
           'days': i['days_to_expiry'],
@@ -546,7 +546,6 @@ class _AiActionCenter extends StatelessWidget {
           tf('Forecast for {day}: {w}.', {'day': _weekday('${tm['date']}'), 'w': t('weather:${tm['weather']}')}),
           if (diff != 0) tf('That is {p}% {dir} than a normal sunny day without offers.', {'p': diff.abs(), 'dir': diff > 0 ? t('more') : t('less')}),
           if (promos.isNotEmpty) tf('Discounts running on: {c}.', {'c': promos.map((c) => t('$c')).join('، ')}),
-          tf('Demand model error on test data: {e}%.', {'e': deployedForecastMape.toStringAsFixed(1)}),
         ].join(' '),
       ));
     }
@@ -763,9 +762,6 @@ class _ForecastChartState extends State<_ForecastChart> {
         ].join(' '), style: const TextStyle(fontSize: 12)),
         const SizedBox(height: 6),
         Text(cats.map((c) => '${t('${c['category']}')} ${fmt(n(c['qty']).round())}').join(' · '), style: TextStyle(fontSize: 11, color: W2W.onSurfaceVariant)),
-        const SizedBox(height: 4),
-        Text(tf('Decision Tree model (dt-v1), {e}% error on test data', {'e': deployedForecastMape.toStringAsFixed(1)}),
-            style: TextStyle(fontSize: 10, color: W2W.onSurfaceVariant)),
       ]),
     );
   }

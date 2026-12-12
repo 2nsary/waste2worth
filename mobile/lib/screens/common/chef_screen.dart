@@ -407,28 +407,31 @@ class RecipeScreen extends StatelessWidget {
         builder: (context, r, reload) {
           if (r == null) return EmptyState(icon: Icons.no_food, title: t('Recipe not found'));
           final ings = List<String>.from(r['ingredients'] ?? const []);
-          final steps = List<String>.from(r['steps'] ?? const []);
+          // the Arabic version has the same ingredient order, so the "you have it" tick still matches
+          final arabic = isAr && r['name_ar'] != null;
+          final ingsAr = arabic ? List<String>.from(r['ingredients_ar'] ?? const []) : const <String>[];
+          final steps = List<String>.from((arabic ? r['steps_ar'] : r['steps']) ?? const []);
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              Text(_title(r['name']), style: Theme.of(context).textTheme.headlineSmall),
+              Text(arabic ? '${r['name_ar']}' : _title(r['name']), style: Theme.of(context).textTheme.headlineSmall),
               const SizedBox(height: 8),
               Wrap(spacing: 6, children: [
                 StatusChip('${r['minutes']} ${t('min')}', color: W2W.tertiary, icon: Icons.schedule_rounded),
                 if (r['rating_avg'] != null) StatusChip('${n(r['rating_avg']).toStringAsFixed(1)} (${r['rating_count']})', color: W2W.warning, icon: Icons.star_rounded),
               ]),
-              if ((r['description'] ?? '').toString().isNotEmpty) ...[
+              if (!arabic && (r['description'] ?? '').toString().isNotEmpty) ...[
                 const SizedBox(height: 10),
                 Text('${r['description']}', style: TextStyle(color: W2W.onSurfaceVariant)),
               ],
               SectionTitle(t('Ingredients')),
               Card(
                 child: Column(children: [
-                  for (final i in ings)
+                  for (final (k, i) in ings.indexed)
                     ListTile(
                       dense: true,
                       leading: Icon(_has(i) ? Icons.check_circle : Icons.radio_button_unchecked, color: _has(i) ? W2W.primary : W2W.outline),
-                      title: Text(i),
+                      title: Text(arabic && k < ingsAr.length ? ingsAr[k] : i),
                     ),
                 ]),
               ),
@@ -439,11 +442,9 @@ class RecipeScreen extends StatelessWidget {
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     CircleAvatar(radius: 13, backgroundColor: W2W.primary, child: Text('${k + 1}', style: TextStyle(color: W2W.onPrimary, fontSize: 12))),
                     const SizedBox(width: 10),
-                    Expanded(child: Text(s.isEmpty ? s : s[0].toUpperCase() + s.substring(1))),
+                    Expanded(child: Text(s.isEmpty || arabic ? s : s[0].toUpperCase() + s.substring(1))),
                   ]),
                 ),
-              const SizedBox(height: 8),
-              Text(t('Recipe source: food.com (via Hugging Face retrieval-cook-50k)'), style: TextStyle(fontSize: 11, color: W2W.onSurfaceVariant)),
             ],
           );
         },

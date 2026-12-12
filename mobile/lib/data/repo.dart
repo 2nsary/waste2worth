@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart' show ValueNotifier;
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config.dart';
+import '../l10n.dart' show isAr;
 
 SupabaseClient get db => Supabase.instance.client;
 
@@ -325,7 +326,8 @@ class Repo {
 
   // ---------------- "Ask the Chef" recipes ----------------
   static Future<List<Json>> suggestRecipes(List<String> have, {int limit = 6, int? maxMinutes, String? tag}) => db
-      .rpc('suggest_recipes', params: {'p_have': have, 'p_limit': limit, 'p_max_minutes': maxMinutes, 'p_tag': tag, 'p_halal': true})
+      // in Arabic only the translated recipes are suggested, with Arabic names and ingredients
+      .rpc('suggest_recipes', params: {'p_have': have, 'p_limit': limit, 'p_max_minutes': maxMinutes, 'p_tag': tag, 'p_halal': true, 'p_arabic': isAr})
       .then((v) => List<Json>.from(v as List));
 
   static Future<Json?> recipe(int id) => db.from('recipe').select().eq('recipe_id', id).maybeSingle();

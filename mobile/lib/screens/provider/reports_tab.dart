@@ -337,7 +337,6 @@ class _Forecast extends StatelessWidget {
             Row(children: [
               Text(t('SMART LOGISTICS'), style: TextStyle(color: W2W.primary, fontWeight: FontWeight.w700)),
               const Spacer(),
-              StatusChip(tf('Model {m}', {'m': latestModel})),
             ]),
             Text(t('Predict demand and plan your stock smarter.'), style: TextStyle(color: W2W.onSurfaceVariant)),
             const SizedBox(height: 4),

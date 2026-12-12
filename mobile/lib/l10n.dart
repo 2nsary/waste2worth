@@ -253,7 +253,7 @@ const Map<String, String> _ar = {
   'Since the start: {kg} kg rescued and {co2} kg CO₂e avoided by this branch. Meals and CO₂e are estimates (about 0.42 kg per meal; CO₂e factor per food category).': 'من الأول: الفرع ده أنقذ {kg} كيلو ووفّر {co2} كيلو CO₂e. الوجبات والـ CO₂e أرقام تقريبية (حوالي 0.42 كيلو للوجبة، ومعامل CO₂e لكل نوع أكل).',
   'Stock added: {item}': 'اتزوّد مخزن: {item}',
   'Stock on hand': 'المخزن الموجود',
-  'Stock {qty}, expected sales about {sold} before expiry ({days} days), so about {left} would be left. Risk model: {acc}% accurate on test data.': 'موجود {qty}، والمتوقع يتباع حوالي {sold} قبل ما يخلص ({days} يوم)، يعني هيفضل حوالي {left}. دقة موديل الخطر في الاختبار: {acc}%.',
+  'Stock {qty}, expected sales about {sold} before expiry ({days} days), so about {left} would be left.': 'موجود {qty}، والمتوقع يتباع حوالي {sold} قبل ما يخلص ({days} يوم)، يعني هيفضل حوالي {left}.',
   'Tap a day to see why it is higher or lower. (Weather forecast not available – a normal sunny day is assumed.)': 'دوس على أي يوم تشوف ليه أعلى أو أقل. (توقعات الجو مش متاحة – بنفترض يوم عادي مشمس.)',
   'Tap a day to see why it is higher or lower. Uses the weather forecast for your branch and any approved discounts.': 'دوس على أي يوم تشوف ليه أعلى أو أقل. بنستخدم توقعات الجو لمكان فرعك والخصومات اللي وافقت عليها.',
   'That is {p}% {dir} than a normal sunny day without offers.': 'يعني {p}% {dir} من يوم عادي مشمس من غير عروض.',
