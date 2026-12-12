@@ -455,7 +455,7 @@ S.push(D => { const tl = gsap.timeline({paused: true}), C = mk(5);
 S.push(D => { const tl = gsap.timeline({paused: true}), C = mk(6);
   rise(tl, '#s7t', C(0), 40); pop(tl, '#s7c', C(0) + .3, .8);
   const roles = $$('#s7 .role'), lines = $$('#s7lines line'), order = [0, 1, 2, 3];
-  roles.forEach((r, i) => { tl.from(lines[i], {attr: {x2: 540, y2: 1000}, duration: .5}, C(1 + i) - .2); pop(tl, r, C(1 + i), .7); });
+  roles.forEach((r, i) => { tl.from(lines[i], {attr: {x2: 540, y2: 1000}, duration: .4}, C(1 + i) - .3); pop(tl, r, C(1 + i) - .15, .55); });
   $$('#s7flow circle').forEach((c, i) => { const t0 = C(4) + 1 + i * .35; gsap.set(c, {attr: {cx: 260, cy: 700}, opacity: 0});
     tl.set(c, {opacity: 1}, t0); tl.to(c, {keyframes: [{attr: {cx: 540, cy: 1000}}, {attr: {cx: 820, cy: 700}}], duration: 2.2, ease: 'none', repeat: 3, repeatDelay: .2}, t0); });
   rise(tl, '#s7b', C(5), 40);
