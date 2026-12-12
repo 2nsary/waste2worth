@@ -12,6 +12,7 @@ import 'settings.dart';
 import 'widgets/app_frame.dart';
 import 'screens/auth/splash_screen.dart';
 import 'screens/auth/login_screen.dart';
+import 'screens/auth/set_new_password_screen.dart';
 import 'screens/provider/provider_shell.dart';
 import 'screens/charity/charity_shell.dart';
 import 'screens/driver/driver_shell.dart';
@@ -20,7 +21,12 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await loadLanguage();
   await loadSettings();
-  await Supabase.initialize(url: supabaseUrl, publishableKey: supabaseKey);
+  await Supabase.initialize(
+    url: supabaseUrl,
+    publishableKey: supabaseKey,
+    // implicit flow: the link in the email carries the session itself, so it works on any device or browser
+    authOptions: const FlutterAuthClientOptions(authFlowType: AuthFlowType.implicit),
+  );
   runApp(const Waste2WorthApp());
 }
 
@@ -97,6 +103,7 @@ class AuthGate extends StatefulWidget {
 
 class _AuthGateState extends State<AuthGate> {
   bool _splashDone = false;
+  bool _recovering = false;
   late final StreamSubscription<AuthState> _sub;
 
   @override
@@ -105,7 +112,10 @@ class _AuthGateState extends State<AuthGate> {
     Future.delayed(const Duration(milliseconds: 1600), () {
       if (mounted) setState(() => _splashDone = true);
     });
-    _sub = db.auth.onAuthStateChange.listen((_) {
+    // opened from the "reset password" email → ask for the new password before anything else
+    _recovering = Uri.base.fragment.contains('type=recovery') || Uri.base.query.contains('type=recovery');
+    _sub = db.auth.onAuthStateChange.listen((s) {
+      if (s.event == AuthChangeEvent.passwordRecovery) _recovering = true;
       if (mounted) setState(() {});
     });
   }
@@ -132,6 +142,7 @@ class _AuthGateState extends State<AuthGate> {
   Widget build(BuildContext context) {
     if (!_splashDone) return const SplashScreen();
     if (db.auth.currentSession == null) return const LoginScreen();
+    if (_recovering) return SetNewPasswordScreen(onDone: () => setState(() => _recovering = false));
     return FutureBuilder<Json?>(
       key: ValueKey(db.auth.currentUser?.id),
       future: _profileFor(db.auth.currentUser?.id),

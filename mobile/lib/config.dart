@@ -2,6 +2,9 @@
 const supabaseUrl = 'https://uhsdhkudjhllpaybyaoj.supabase.co';
 const supabaseKey = 'sb_publishable_uUX4-4aKx1ciqLKYifyoEA_CTxnRMbP';
 
+/// Where links in emails (confirm account, reset password) open. Must be in Supabase → Auth → URL configuration.
+const appUrl = 'https://2nsary.github.io/waste2worth/app/';
+
 /// AI model results on the held-out test set (see ml/results/metrics.json)
 const classifierAccuracy = 0.894;
 const forecastMape = 12.8;

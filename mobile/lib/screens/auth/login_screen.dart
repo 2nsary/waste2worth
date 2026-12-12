@@ -6,6 +6,7 @@ import '../../widgets/common.dart';
 import '../../widgets/auth_header.dart';
 import 'register_screen.dart';
 import 'forgot_password_screen.dart';
+import 'check_email_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -27,7 +28,13 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       await Repo.signIn(_email.text, _password.text);
     } catch (e) {
-      if (mounted) toast(context, errorText(e), error: true);
+      if (!mounted) return;
+      if ('$e'.contains('Email not confirmed')) {
+        // account exists but the link was not opened yet → explain and offer to resend
+        Navigator.push(context, MaterialPageRoute(builder: (_) => CheckEmailScreen(email: _email.text.trim())));
+      } else {
+        toast(context, errorText(e), error: true);
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }

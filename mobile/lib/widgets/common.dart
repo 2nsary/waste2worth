@@ -91,6 +91,13 @@ String errorText(Object e) {
   if (raw.contains('more than the stock')) return t('The quantity is more than what is in stock. Lower it.');
   if (raw.contains('Pickup needs a passed food safety check')) return t('Record a food-safety check that passes before pickup.');
   if (raw.contains('Invalid login credentials')) return t('Wrong email or password. Check them and try again.');
+  if (raw.contains('Email not confirmed')) return t('Your email is not confirmed yet. Open the link we sent you, or send it again.');
+  if (raw.contains('User already registered') || raw.contains('already been registered')) return t('This email already has an account. Log in or reset the password.');
+  if (raw.contains('rate limit') || raw.contains('For security purposes')) return t('Too many emails in a short time. Wait a minute and try again.');
+  if (raw.contains('should be different from the old')) return t('The new password must be different from the old one.');
+  if (raw.contains('Password should be at least')) return t('The password is too short.');
+  if (raw.contains('Email address') && raw.contains('invalid')) return t('This email address is not accepted. Check it and try again.');
+  if (raw.contains('otp_expired') || raw.contains('invalid or has expired')) return t('This link has expired. Ask for a new one.');
   if (isNetworkError(e)) {
     Net.reportOffline();
     return t('No internet connection. Check your connection and try again.');

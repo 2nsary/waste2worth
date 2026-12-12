@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart' show ValueNotifier;
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../config.dart';
 
 SupabaseClient get db => Supabase.instance.client;
 
@@ -45,29 +46,33 @@ class Repo {
     String? phone,
     String? orgName,
   }) async {
+    // phone and charity name travel in the metadata: the database trigger creates them
+    // (with email confirmation on there is no session yet, so the app cannot insert them itself)
     final res = await db.auth.signUp(
       email: email.trim(),
       password: password,
-      data: {'first_name': firstName.trim(), 'last_name': lastName.trim(), 'role': role},
+      emailRedirectTo: appUrl,
+      data: {
+        'first_name': firstName.trim(),
+        'last_name': lastName.trim(),
+        'role': role,
+        if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
+        if (orgName != null && orgName.trim().isNotEmpty) 'org_name': orgName.trim(),
+      },
     );
-    if (res.session == null) return false;
-    final id = res.user!.id;
-    if (phone != null && phone.trim().isNotEmpty) {
-      await db.from('user_phone_number').insert({'user_id': id, 'phone_number': phone.trim()});
+    // Supabase returns a user without identities when the email is already registered (and confirmed)
+    if (res.user != null && (res.user!.identities?.isEmpty ?? false)) {
+      throw const AuthException('User already registered');
     }
-    if (role == 'charity') {
-      await db.from('charity_profile').insert({
-        'name': (orgName?.trim().isNotEmpty ?? false) ? orgName!.trim() : '$firstName $lastName',
-        'contact_email': email.trim(),
-        'city': 'Alexandria',
-        'governorate': 'Alexandria',
-        'user_id': id,
-      });
-    }
-    return true;
+    return res.session != null;
   }
 
-  static Future<void> resetPassword(String email) => db.auth.resetPasswordForEmail(email.trim());
+  static Future<void> resendConfirmation(String email) =>
+      db.auth.resend(type: OtpType.signup, email: email.trim(), emailRedirectTo: appUrl);
+
+  static Future<void> resetPassword(String email) => db.auth.resetPasswordForEmail(email.trim(), redirectTo: appUrl);
+
+  static Future<void> setNewPassword(String password) => db.auth.updateUser(UserAttributes(password: password));
   static Future<void> signOut() => db.auth.signOut();
 
   // ---------------- organizations / branches ----------------

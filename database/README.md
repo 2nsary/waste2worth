@@ -20,6 +20,8 @@ Run the scripts in order in the Supabase **SQL Editor**:
 | `13_dashboard.sql` | `dashboard_summary()` – all numbers of the in-app dashboard for one branch and period in one call |
 | `14_forecast_week.sql` | `forecast_week()` – 7-day demand forecast using the weather forecast and approved discounts |
 | `15_admin_dashboard.sql` | `admin_dashboard()` – admin-only platform summary: KPIs, series, branches, donations, alerts, AI metrics, activity, system health |
+| `16_auth_email.sql` | Sign-up trigger also creates the phone number and the charity profile (needed with email confirmation on) |
+| `17_reset_for_testing.sql` | Backup of all tables into schema `backup_20261212`, then empty the system for team testing (keeps admin, food items, recipes, cities) |
 | `04_seed.sql` | Demo data: 5 organizations, 7 branches, 6 charities, ~1,400 inventory batches, ~500 waste records, donations, deliveries, forecasts |
 
 Current status: all 4 scripts executed on the live project ✅ (25 tables, 1,386 inventory rows, 497 waste records, 55 donations, 53 deliveries, 1,188 forecasts).

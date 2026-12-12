@@ -4,6 +4,7 @@ import '../../data/repo.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/auth_header.dart';
+import 'check_email_screen.dart';
 
 /// Step 1: choose account type, Step 2: account details (matches the Stitch "Choose account type" + "Create account" screens)
 class RegisterScreen extends StatefulWidget {
@@ -52,15 +53,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       if (signedIn) {
         Navigator.popUntil(context, (r) => r.isFirst);
       } else {
-        await showDialog(
-          context: context,
-          builder: (c) => AlertDialog(
-            title: Text(t('Confirm your email')),
-            content: Text(tf('We sent a confirmation link to {email}. Open it, then log in.', {'email': _email.text})),
-            actions: [FilledButton(onPressed: () => Navigator.pop(c), child: Text(t('OK')))],
-          ),
-        );
-        if (mounted) Navigator.pop(context);
+        Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => CheckEmailScreen(email: _email.text.trim())));
       }
     } catch (e) {
       if (mounted) toast(context, errorText(e), error: true);
