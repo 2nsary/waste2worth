@@ -39,13 +39,13 @@ with base as (
   join branch b on b.branch_id = s.branch_id
   join organization o on o.org_id = b.org_id
   where s.quantity > 0 and s.expiry_date >= current_date
-), demand as (
+), demand as materialized (
   select base.*,
          public.ml_daily_demand(business, category, null, shelf_life, temp, promo, 'Sunny',
                                 extract(month from current_date)::int, (extract(isodow from current_date)::int - 1))
            / greatest(items_in_category, 1) as item_daily_demand
   from base
-), sales as (
+), sales as materialized (
   select demand.*, least(quantity, round(item_daily_demand * selling_days, 1)) as expected_sold
   from demand
 )
