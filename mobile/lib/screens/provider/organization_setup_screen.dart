@@ -41,7 +41,13 @@ class _OrganizationSetupScreenState extends State<OrganizationSetupScreen> {
   void initState() {
     super.initState();
     Repo.cities().then((c) {
-      if (mounted) setState(() => _cities = c);
+      // the table holds Arabic and English spellings of each city: show the ones in the app's language
+      final arabic = RegExp(r'[\u0600-\u06FF]');
+      final mine = c.where((x) => arabic.hasMatch(x) == isAr).toList();
+      // drop spelling variants that differ only by ة/ه or أ/ا
+      String norm(String x) => x.replaceAll('ة', 'ه').replaceAll(RegExp('[أإآ]'), 'ا').toLowerCase();
+      final seen = <String>{};
+      if (mounted) setState(() => _cities = [for (final x in (mine.isEmpty ? c : mine)) if (seen.add(norm(x))) x]);
     }).catchError((_) {});
   }
 
