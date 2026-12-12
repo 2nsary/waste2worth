@@ -11,7 +11,7 @@ do $$
 declare
   b_id bigint; f_ready bigint; f_milk bigint; inv bigint; inv2 bigint; don bigint; alloc bigint; del bigint;
   ch_id bigint; ch_uid uuid; drv_uid uuid; prov_uid uuid; other_drv uuid;
-  r record; n int; n2 int; txt text; ok boolean; t0 timestamptz; ms numeric;
+  rec record; n int; n2 int; txt text; ok boolean; t0 timestamptz; ms numeric;
   begin
   select branch_id into b_id from branch where name = 'Cairo Cloud Kitchen' limit 1;
   select food_item_id into f_ready from food_item where name = 'Koshari meal';
@@ -48,10 +48,10 @@ declare
   end;
 
   ------------------------------------------------------------------ FR 2
-  select level, round(p_low + p_medium + p_high, 6) as s into r
+  select level, round(p_low + p_medium + p_high, 6) as s into rec
     from ml_waste_level('Restaurant','Prepared Food',150,60,90,2,5,100,'No','Hot',12,5);
   insert into tc values ('TC-FR2-01','FR 2','Waste-risk model returns a class with probabilities that sum to 1',
-    'Low/Medium/High, sum = 1', coalesce(r.level,'null') || ', sum = ' || r.s, null, r.level in ('Low','Medium','High') and r.s = 1);
+    'Low/Medium/High, sum = 1', coalesce(rec.level,'null') || ', sum = ' || rec.s, null, rec.level in ('Low','Medium','High') and rec.s = 1);
 
   begin
     t0 := clock_timestamp();
@@ -88,12 +88,12 @@ declare
     insert into inventory (batch_number, quantity, unit, unit_price, expiry_date, received_date, food_item_id, branch_id)
     values ('TC-4', 10, 'meal', 100, current_date + 1, current_date, f_ready, b_id) returning inventory_id into inv;
     perform suggest_discounts();
-    select percentage, status into r from price_discount where inventory_id = inv order by discount_id desc limit 1;
+    select percentage, status into rec from price_discount where inventory_id = inv order by discount_id desc limit 1;
     raise exception 'TEST_ROLLBACK';
   exception when others then
-    if sqlerrm <> 'TEST_ROLLBACK' then r := null; end if;
+    if sqlerrm <> 'TEST_ROLLBACK' then rec := null; end if;
     insert into tc values ('TC-FR4-01','FR 4','Stock expiring tomorrow gets a suggested discount','50%, suggested',
-      coalesce(round(r.percentage) || '%, ' || r.status, 'none'), null, r.percentage = 50 and r.status = 'suggested');
+      coalesce(round(rec.percentage) || '%, ' || rec.status, 'none'), null, rec.percentage = 50 and rec.status = 'suggested');
   end;
 
   ------------------------------------------------------------------ FR 5
