@@ -382,9 +382,9 @@ async function reload(silent = false) {
   } catch (e) { setLive(false, e.message); }
 }
 let liveAt = null;
-function setLive(ok, msg) {
+function setLive(ok, msg, keep) {
   $('liveDot').className = 'dot' + (ok ? (D?._ms > 2500 ? ' warn' : '') : ' bad');
-  if (ok) liveAt = new Date();
+  if (ok && !keep) liveAt = new Date();
   $('liveText').textContent = ok ? `${T('Live')} · ${T('updated')} ${(liveAt || new Date()).toLocaleTimeString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { hour: '2-digit', minute: '2-digit' })} · ${D._ms} ms` : `${T('Database not reachable')}: ${msg || ''}`;
 }
 function fillOptions() {
@@ -415,7 +415,7 @@ function go(page) {
 }
 $('nav').addEventListener('click', (e) => { const a = e.target.closest('a'); if (a) go(a.dataset.page); });
 async function render(page, silent) { if (!D) return; try { await loaders[page](silent); } finally { translateDom(); } }
-function onLangChange() { if (D) { render(current); if (liveAt) { const t = liveAt; setLive(true); liveAt = t; } } }
+function onLangChange() { if (D) { render(current); if (liveAt) setLive(true, '', true); } }
 
 // ------------------------------------------------------------------ helpers
 function trend(now, prev, lowerIsBetter) {
