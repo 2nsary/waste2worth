@@ -329,7 +329,10 @@
 <script>
 const SUPABASE_URL = 'https://uhsdhkudjhllpaybyaoj.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_uUX4-4aKx1ciqLKYifyoEA_CTxnRMbP';
-const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// The web app (/app/) lives on the same site. Each keeps its own login under its own key,
+// otherwise the admin session here would replace the account signed in in the app.
+try { localStorage.removeItem('sb-uhsdhkudjhllpaybyaoj-auth-token'); } catch (e) {}
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storageKey: 'w2w-admin-auth' } });
 const $ = (id) => document.getElementById(id);
 const fmt = (v, d = 0) => Number(v || 0).toLocaleString('en-US', { maximumFractionDigits: d });
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));

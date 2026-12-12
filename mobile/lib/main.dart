@@ -25,7 +25,12 @@ Future<void> main() async {
     url: supabaseUrl,
     publishableKey: supabaseKey,
     // implicit flow: the link in the email carries the session itself, so it works on any device or browser
-    authOptions: const FlutterAuthClientOptions(authFlowType: AuthFlowType.implicit),
+    authOptions: FlutterAuthClientOptions(
+      authFlowType: AuthFlowType.implicit,
+      // own key for the app's login: the admin dashboard on the same site keeps a separate one,
+      // so signing in there never replaces the account signed in here (and the reverse)
+      localStorage: SharedPreferencesLocalStorage(persistSessionKey: 'w2w-app-auth'),
+    ),
   );
   runApp(const Waste2WorthApp());
 }
