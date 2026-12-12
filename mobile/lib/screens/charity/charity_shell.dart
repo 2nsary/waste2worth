@@ -102,7 +102,7 @@ class _Offers extends StatelessWidget {
               Text(t('Accept a donation and a driver will deliver it to you.'), style: TextStyle(color: W2W.onSurfaceVariant)),
             ] else ...[
               Row(children: [
-                Expanded(child: StatCard(icon: Icons.inventory, value: '${all.where((a) => a['status'] == 'completed').length}', label: 'Donations received')),
+                Expanded(child: StatCard(icon: Icons.inventory, value: '${all.where((a) => a['status'] == 'completed').length}', label: t('Donations received'))),
                 const SizedBox(width: 12),
                 Expanded(child: StatCard(icon: Icons.scale, value: '${fmt(received)} kg', label: t('Food received'), color: W2W.tertiary)),
               ]),
