@@ -25,12 +25,12 @@ Run the scripts in order in the Supabase **SQL Editor**:
 | `18_onboarding.sql` | `setup_organization()` for a new food provider (organization + first branch), staff linked to their account by email |
 | `17_reset_for_testing.sql` | Backup of all tables into schema `backup_20261212`, then empty the system for team testing (keeps admin, food items, recipes, cities) |
 | `04_seed.sql` | Demo data: 5 organizations, 7 branches, 6 charities, ~1,400 inventory batches, ~500 waste records, donations, deliveries, forecasts |
+| `20_recipes_ar.sql` + `20b_recipes_ar_more.sql` | Arabic names, ingredients and steps for 104 recipes; `suggest_recipes(..., p_arabic)` |
+| `21_demo_data.sql` | Demo accounts with ~75 days of realistic data (2 organizations, 3 branches in Alexandria, 3 charities, 1 driver). New accounts stay empty. Also limits waste-spike alerts to the branch's owner, staff and admins. Safe to run again. |
+| `21b_remove_demo_data.sql` | Deletes everything `21_demo_data.sql` added; real accounts are not touched. |
 
 Current status: all 4 scripts executed on the live project ✅ (25 tables, 1,386 inventory rows, 497 waste records, 55 donations, 53 deliveries, 1,188 forecasts).
 
 ## Changes vs. the Phase 2 design
 - Passwords are stored by Supabase Auth, not in `app_user`.
 - Added: branch/charity coordinates (matching & routing), `unit_price` on inventory (discounts), `needed_categories` + `beneficiary_capacity` on charities (matching), `actual_quantity` on forecasts (error rate), `food_safety_check` and `notification` tables, `co2_factor_kg` per category (carbon report).
-
-| `21_demo_data.sql` | Demo accounts with ~75 days of realistic data (2 organizations, 3 branches in Alexandria, 3 charities, 1 driver). New accounts stay empty. Also limits waste-spike alerts to the branch's owner, staff and admins. Safe to run again. |
-| `21b_remove_demo_data.sql` | Deletes everything `21_demo_data.sql` added; real accounts are not touched. |
