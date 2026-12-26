@@ -22,11 +22,11 @@ See **[PLAN.md](PLAN.md)** – every finished task is ticked there.
 | `testing/` | Test cases and test results |
 
 ## Team
-- Bsmala Mohamed Abdulhamid – 241009208
-- Shrook Alaa Fakhri – 241009250
-- Mariam Salah Eldeen – 241008727
-- Omnia Safwat Mohamed Shrif – 242008502
-- Shimaa Ahmed Mohamed Mahmoud – 241008863
-- Hassan Mahmoud Hassan – 231008940
-- Alhussien Mahmoud Hussien – 241009243
-- Ahmed Esmat – 14101153
+- Bsmala Mohamed Abdulhamid
+- Shrook Alaa Fakhri
+- Mariam Salah Eldeen
+- Omnia Safwat Mohamed Shrif
+- Shimaa Ahmed Mohamed Mahmoud
+- Hassan Mahmoud Hassan
+- Alhussien Mahmoud Hussien
+- Ahmed Esmat
